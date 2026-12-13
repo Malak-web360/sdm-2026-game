@@ -1,3 +1,4 @@
+import { botInput } from "./bot.ts";
 import { randomInt, randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -104,8 +105,10 @@ export function garden() {
       room.id++;
     }
     const r = room.game;
-    if (r && room.bot && now >= r.nextBot)
-      choose(r, 1, r.targets[1], r.step, now);
+    if (r && room.bot) {
+      const input = botInput(r.targets[1], r.ready[1], r.nextBot, now);
+      if (input !== undefined) choose(r, 1, input, r.step, now);
+    }
     if (
       r &&
       action === "pick" &&

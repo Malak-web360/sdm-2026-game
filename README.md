@@ -20,10 +20,10 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 
-## Signal Garden
+## How to play Signal Garden
 
 Create a garden, then share the six-character room code with a friend on the same server. They enter it and choose Join room. For solo play choose Add bot. The host starts the round.
 
-Each player taps the tile matching their own symbol. When both match, a flower opens. A wrong tile clears both matches and costs five seconds. Grow 12 flowers in 120 seconds to win together. The host can start another round after a win or loss.
+Controls for both players are identical. Click or tap the tile matching their own symbol. When both match, a flower opens. A wrong tile clears both matches and costs five seconds. Grow 12 flowers in 120 seconds to win together. The host can start another round after a win or loss.
 
 Rooms live in memory on one server. Refreshing the same tab resumes a seat. Leaving a room does not free the seat, so create another room to change partners. Inactive rooms expire after 15 minutes. A restart clears all rooms.
