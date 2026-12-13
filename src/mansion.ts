@@ -1,3 +1,5 @@
+import { WebSocketServer, WebSocket } from "ws";
+import type { Server } from "node:http";
 import { botInput } from "./bot.ts";
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -86,8 +88,42 @@ type Room = {
   game?: Round;
   id: number;
 };
-export function mansion() {
+export function mansion(server: Server) {
   const rooms = new Map<string, Room>();
+  const events = new WebSocketServer({
+    server,
+    path: "/events",
+    maxPayload: 128,
+  });
+  const listeners = new Map<WebSocket, { room: Room; key: string }>();
+  events.on("connection", (socket) => {
+    const timeout = setTimeout(() => socket.terminate(), 5000);
+    socket.on("error", () => socket.terminate());
+    socket.on("close", () => {
+      clearTimeout(timeout);
+      listeners.delete(socket);
+    });
+    socket.on("message", (data) => {
+      clearTimeout(timeout);
+      const [code, key] = data.toString().split(":");
+      const room = rooms.get(code);
+      if (
+        listeners.has(socket) ||
+        !room ||
+        Date.now() - room.last > 900000 ||
+        !room.keys.includes(key)
+      )
+        return socket.close(1008);
+      listeners.set(socket, { room, key });
+      socket.send("sync");
+    });
+  });
+  const sweep = setInterval(() => {
+    for (const [socket, { room }] of listeners)
+      if (Date.now() - room.last > 900000) socket.terminate();
+  }, 60000);
+  sweep.unref();
+  server.once("close", () => clearInterval(sweep));
   return (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL("http://local" + req.url);
     const now = Date.now();
@@ -141,6 +177,15 @@ export function mansion() {
     if (r && room.bot) tick(r, now);
     if (r && arg("id") === String(room.id) && arg("step") === String(r.step))
       act(r, seat, r.step, action, arg("value"), now);
+    if (["join", "start", "share", "solve", "hint"].includes(action))
+      for (const [socket, listener] of listeners)
+        if (
+          listener.room === room &&
+          listener.key !== key &&
+          socket.readyState === WebSocket.OPEN &&
+          !socket.bufferedAmount
+        )
+          socket.send("sync");
     const phase = r ? status(r, now) : "lobby";
     send({
       code,

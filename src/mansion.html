@@ -621,6 +621,20 @@
         show("hint", s.evidence && !s.hint);
         $("hintText").textContent = s.hint || "";
       }
+      let events, retryAt = 0;
+      function subscribe(s) {
+        if (events || s.bot || !window.WebSocket || Date.now() < retryAt) return;
+        retryAt = Date.now() + 10000;
+        const url = new URL("/events", location.href);
+        url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(url);
+        events = socket;
+        socket.onopen = () => socket.send(s.code + ":" + s.key);
+        socket.onmessage = () => {
+          if (state?.key === s.key) request("sync");
+        };
+        socket.onclose = () => { if (events === socket) events = null; };
+      }
       async function request(action, value = "") {
         if (busy) {
           if (action !== "sync")
@@ -647,6 +661,7 @@
           if (s.error) {
             if (response.status === 403 || response.status === 404) {
               sessionStorage.removeItem("manor");
+              events?.close();
               state = null;
               show("leave", true);
             }
@@ -658,6 +673,7 @@
           );
           $("error").textContent = "";
           render(s);
+          subscribe(s);
         } catch (e) {
           $("error").textContent = e.message;
         } finally {
