@@ -1,6 +1,10 @@
 # SDM 2026 Game
 
-Starter project for a two-player cooperative browser game.
+[Play Signal Garden](https://sdm-2026-game.onrender.com/) · [Check server health](https://sdm-2026-game.onrender.com/health)
+
+Grow 12 flowers in two minutes with a friend or a bot. No installation needed.
+
+The free Render server sleeps when idle. The first visit can take 50 seconds or longer. Rooms are stored in memory, so create a new room if the server restarts.
 
 ## Local setup
 
