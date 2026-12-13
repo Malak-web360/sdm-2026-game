@@ -5,9 +5,12 @@ import { createAppServer } from "../src/server.ts";
 
 test("the development server serves the browser entry page", async (context) => {
   const server = createAppServer().listen(0, "127.0.0.1");
-  context.after(() => new Promise<void>((resolve, reject) => {
-    server.close((error) => error ? reject(error) : resolve());
-  }));
+  context.after(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  );
   await once(server, "listening");
 
   const address = server.address();
@@ -15,12 +18,17 @@ test("the development server serves the browser entry page", async (context) => 
   const response = await fetch(`http://127.0.0.1:${address.port}/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
-  assert.match(await response.text(), /<h1>Signal Garden<\/h1>/);
+  assert.match(
+    await response.text(),
+    /<h1>\s*The Last <em>10 Minutes<\/em>\s*<\/h1>/,
+  );
 });
 
 test("health distinguishes a live server from unknown routes", async (context) => {
   const server = createAppServer().listen(0, "127.0.0.1");
-  context.after(() => { server.close(); });
+  context.after(() => {
+    server.close();
+  });
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address !== "string");

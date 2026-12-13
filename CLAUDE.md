@@ -2,7 +2,7 @@
 
 ## Repository layout
 
-This cooperative browser game currently serves a starter page. Node.js runs the TypeScript source directly, so the small HTTP server needs no bundler. Use erasable TypeScript syntax and explicit .ts imports.
+Two players cooperate to escape Blackthorn Manor. Node.js runs the TypeScript source directly, so the small HTTP server needs no bundler. Use erasable TypeScript syntax and explicit .ts imports.
 
 - src/dev.ts starts the development listener. src/server.ts creates the HTTP server and serves GET /.
 - test/server.test.ts checks the response on an ephemeral port.
@@ -15,7 +15,7 @@ This cooperative browser game currently serves a starter page. Node.js runs the 
 From the repository root use Node.js 24 to match CI.
 
 - `npm ci` installs the locked dependencies.
-- `npm run dev` starts watch mode. Open http://localhost:3000/ and look for the Signal Garden heading. Set PORT to change the port. Stop with Ctrl+C.
+- `npm run dev` starts watch mode. Open http://localhost:3000/ and look for the The Last 10 Minutes heading. Set PORT to change the port. Stop with Ctrl+C.
 - `npm test` runs the Node test suite.
 - `npm run check` runs ESLint, TypeScript checking and tests in order.
 - `npm audit --audit-level=high` checks dependencies and fails on high or critical findings.
@@ -37,3 +37,22 @@ Verify each issue criterion and include evidence in the PR. Update affected test
 For HTTP changes, use createAppServer on port 0, close it during test cleanup and assert status, content type and body. For game rules, test action effects, scoring and both win and loss outcomes with deterministic inputs. Reproduce a bug with a failing test before fixing it.
 
 CI runs npm audit and Gitleaks. Fix vulnerable dependencies and rerun checks. If a secret is exposed, notify the owner for immediate revocation or rotation and remove it without pasting it into logs or issues. Document evidence for any false positive and request human review. Never silence the scanner, weaken thresholds or bypass a failing check.
+
+## Mansion checks
+
+- src/mansion.ts owns rooms, player seats and the ten-minute deadline.
+- src/puzzles.ts produces randomized clues and server-only solutions.
+- src/bot.ts interprets shared evidence for the basement player.
+- src/mansion.html renders the scene, controls and optional Web Audio.
+- src/rooms.png is the paired library and basement illustration.
+- Keep the two scenes in the same order when changing the art.
+- Keep evidence private until the finder shares it.
+- Pass player actions through act, including bot actions.
+- Reject stale steps and stale round IDs before scoring.
+- Use test/mansion.test.ts for timing and role rules.
+- Use test/bot.test.ts for solo play and bot delays.
+- Run node evals/health/check.mjs after changing HTTP routes.
+- Start two independent browser sessions and join with a code.
+- Confirm evidence travels both ways and a replay resets both seats.
+- Repeat with a bot and check mobile controls.
+- Check that /health still returns HTTP 200 in Docker.

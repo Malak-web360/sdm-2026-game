@@ -1,51 +1,84 @@
 import { botInput } from "./bot.ts";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
+import { mysteries } from "./puzzles.ts";
 export function round(now: number) {
   return {
-    deadline: now + 120000,
-    score: 0,
+    deadline: now + 600000,
+    puzzles: mysteries(),
     step: 0,
-    targets: [randomInt(4), randomInt(4)],
-    ready: [false, false],
-    nextBot: now + 2500,
+    shared: false,
+    hinted: false,
+    hints: 0,
     misses: 0,
+    nextBot: now + 2500,
   };
 }
 type Round = ReturnType<typeof round>;
 export function status(r: Round, now: number) {
-  return r.score === 12 ? "won" : now >= r.deadline ? "lost" : "playing";
+  return r.step === r.puzzles.length
+    ? "won"
+    : now >= r.deadline
+      ? "lost"
+      : "playing";
 }
-export function choose(
+export function view(r: Round, seat: number) {
+  const p = r.puzzles[r.step];
+  if (!p) return {};
+  const finder = seat === r.step % 2;
+  return {
+    finder,
+    search: finder ? p.search : undefined,
+    story: finder ? p.story : undefined,
+    lock: finder ? undefined : p.lock,
+    instruction: finder ? undefined : p.instruction,
+    keys: finder ? undefined : p.keys,
+    evidence: r.shared ? p.evidence : undefined,
+    hint: r.hinted ? p.hint : undefined,
+  };
+}
+export function act(
   r: Round,
   seat: number,
-  tile: number,
   step: number,
+  action: string,
+  value: string,
   now: number,
 ) {
-  if (
-    status(r, now) !== "playing" ||
-    step !== r.step ||
-    r.ready[seat] ||
-    ![0, 1].includes(seat) ||
-    ![0, 1, 2, 3].includes(tile)
-  )
+  if (status(r, now) !== "playing" || step !== r.step || ![0, 1].includes(seat))
     return;
-  if (tile !== r.targets[seat]) {
-    r.misses++;
-    r.deadline -= 5000;
-  } else {
-    r.ready[seat] = true;
-    if (!r.ready.every(Boolean)) return;
-    r.score++;
+  const p = r.puzzles[step];
+  const finder = seat === step % 2;
+  if (action === "share" && finder && value === p.source && !r.shared) {
+    r.shared = true;
+    r.nextBot = now + 2500;
+  } else if (action === "hint" && r.shared && !r.hinted) {
+    r.hinted = true;
+    r.hints++;
+    r.deadline -= 15000;
+  } else if (
+    action === "solve" &&
+    !finder &&
+    r.shared &&
+    value.length === 4 &&
+    [...value].every((c) => p.keys.includes(c))
+  ) {
+    if (value !== p.solution) {
+      r.misses++;
+      r.deadline -= 10000;
+      return;
+    }
+    r.step++;
+    r.hinted = r.shared = false;
+    r.nextBot = now + 2500;
   }
-  r.step++;
-  r.ready = [false, false];
-  r.targets = [randomInt(4), randomInt(4)];
-  r.nextBot = now + 2500;
 }
-
+export function tick(r: Round, now: number) {
+  if (now < r.nextBot || status(r, now) !== "playing") return;
+  const input = botInput(r.step, view(r, 1).evidence);
+  if (input) act(r, 1, r.step, input.action, input.value, now);
+}
 type Room = {
   keys: string[];
   bot: boolean;
@@ -53,7 +86,7 @@ type Room = {
   game?: Round;
   id: number;
 };
-export function garden() {
+export function mansion() {
   const rooms = new Map<string, Room>();
   return (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL("http://local" + req.url);
@@ -65,7 +98,7 @@ export function garden() {
       });
       res.end(JSON.stringify(data));
     };
-    if (req.method !== "POST" || req.headers["x-garden"] !== "1")
+    if (req.method !== "POST" || req.headers["x-mansion"] !== "1")
       return send({ error: "Invalid request" }, 400);
     const arg = (name: string) => url.searchParams.get(name) ?? "";
     const action = arg("action");
@@ -74,7 +107,7 @@ export function garden() {
     if (action === "create") {
       for (const [k, v] of rooms) if (now - v.last > 900000) rooms.delete(k);
       if (rooms.size >= 500)
-        return send({ error: "Garden full. Try later." }, 503);
+        return send({ error: "Mansion full. Try later." }, 503);
       do {
         code = randomUUID().slice(0, 6).toUpperCase();
       } while (rooms.has(code));
@@ -105,18 +138,10 @@ export function garden() {
       room.id++;
     }
     const r = room.game;
-    if (r && room.bot) {
-      const input = botInput(r.targets[1], r.ready[1], r.nextBot, now);
-      if (input !== undefined) choose(r, 1, input, r.step, now);
-    }
-    if (
-      r &&
-      action === "pick" &&
-      arg("id") === String(room.id) &&
-      /^[0-3]$/.test(arg("tile")) &&
-      arg("step") === String(r.step)
-    )
-      choose(r, seat, Number(arg("tile")), r.step, now);
+    if (r && room.bot) tick(r, now);
+    if (r && arg("id") === String(room.id) && arg("step") === String(r.step))
+      act(r, seat, r.step, action, arg("value"), now);
+    const phase = r ? status(r, now) : "lobby";
     send({
       code,
       key,
@@ -124,13 +149,12 @@ export function garden() {
       bot: room.bot,
       full: room.bot || room.keys.length === 2,
       id: room.id,
-      phase: r ? status(r, now) : "lobby",
-      score: r?.score,
+      phase,
       step: r?.step,
-      ready: r?.ready,
       misses: r?.misses,
-      target: r?.targets[seat],
+      hints: r?.hints,
       left: r && Math.max(0, Math.ceil((r.deadline - now) / 1000)),
+      ...(r && phase === "playing" ? view(r, seat) : {}),
     });
   };
 }
