@@ -1,6 +1,6 @@
-# Signal Garden engineering report
+# The Last 10 Minutes engineering report
 
-This report covers the setup and the proposed changes in PRs #14–20. A PR link describes work under review until it lands on main.
+[The escape room change](https://github.com/Malak-web360/sdm-2026-game/pull/26) replaced Signal Garden. The historical probes below describe the server at the time of each experiment.
 
 | Part | How it catches or prevents mistakes |
 | --- | --- |
@@ -31,6 +31,33 @@ Codex implemented each task separately against the a40b9a4 server in temporary c
 1. [Evaluation CI failure](https://github.com/Malak-web360/sdm-2026-game/actions/runs/49173927646) caught an undeclared fetch binding in the JavaScript helper. The probes had worked in Node. Using globalThis.fetch made the runtime dependency explicit without disabling lint. Repeated all three probes and verified the [green rerun](https://github.com/Malak-web360/sdm-2026-game/actions/runs/49174251367).
 2. [Container packaging PR](https://github.com/Malak-web360/sdm-2026-game/pull/20) records a local startup failure on dfae18c. Docker preserved restrictive source permissions and the non-root process could not read package.json. Set read permissions at build time and added a smoke workflow that checks the runtime UID and homepage. The combined local image returned HTTP 200 for both / and /health.
 
-## Remaining checks
+## Reproducing the game checks at 04e919c
 
-Confirm branch protection, repeat checks on merged main and test two remote browsers against the deployed URL. The current local integration run used isolated Chromium sessions on one machine.
+Use Node 24 and run npm ci, then npm run check.
+The lint and type checks catch different problems from the gameplay tests.
+For a focused run use node --test test/mansion.test.ts test/bot.test.ts.
+
+| Risk | How to check it | Expected outcome |
+| --- | --- | --- |
+| A player sees the answer | Inspect the solver view before sharing | Neither the solution nor private evidence appears |
+| Players bypass teamwork | Try sharing as the solver | The puzzle stays locked |
+| A retry advances twice | Repeat a solve with the previous step | The second request has no effect |
+| Hints drain time twice | Reveal the same hint twice | Only the first reveal costs time |
+| A player runs out of time | Exhaust the deadline with mistakes | The round ends in a loss |
+| A win becomes a loss | Check a completed round after the deadline | The win persists |
+
+## Browser acceptance
+
+1. Run npm run dev and open separate browser profiles so each player has a distinct session.
+2. Create a room and join from the other profile. Verify the host can start.
+3. Inspect the marked objects and share the first clue. Check the partner receives it.
+4. Solve the lock. Confirm the finder and solver swap duties.
+5. Finish the round and replay. Check both players see a fresh timer and cleared evidence.
+6. In a new room choose the bot. Allow time for it to respond before entering another action.
+
+## Limits of this evidence
+
+A green health probe shows the HTTP server is listening. It cannot prove a partner receives a clue.
+Two local browser sessions exercise separate seats but share a network. Repeat the browser checks across two devices after deployment.
+Rooms live in memory. A restart during a round loses progress even if the health check recovers.
+Check the active rules on main separately. A rules file in a pull request alone cannot enforce branch protection.
