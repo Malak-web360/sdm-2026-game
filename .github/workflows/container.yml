@@ -20,7 +20,10 @@ jobs:
               for (let i=0; i<20; i++) {
                 await wait(500)
                 const r = await fetch("http://127.0.0.1:3000/").catch(()=>null)
-                if (r?.ok) return
+                if (r?.ok) {
+                  const health = await fetch("http://127.0.0.1:3000/health")
+                  if (health.ok && (await health.json()).ok === true) return
+                }
               }
               process.exit(1)
             }
