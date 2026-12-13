@@ -15,7 +15,7 @@ This cooperative browser game currently serves a starter page. Node.js runs the 
 From the repository root use Node.js 24 to match CI.
 
 - `npm ci` installs the locked dependencies.
-- `npm run dev` starts watch mode. Open http://localhost:3000/ and look for the SDM 2026 Game heading. Set PORT to change the port. Stop with Ctrl+C.
+- `npm run dev` starts watch mode. Open http://localhost:3000/ and look for the Signal Garden heading. Set PORT to change the port. Stop with Ctrl+C.
 - `npm test` runs the Node test suite.
 - `npm run check` runs ESLint, TypeScript checking and tests in order.
 - `npm audit --audit-level=high` checks dependencies and fails on high or critical findings.

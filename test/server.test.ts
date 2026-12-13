@@ -15,7 +15,7 @@ test("the development server serves the browser entry page", async (context) => 
   const response = await fetch(`http://127.0.0.1:${address.port}/`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
-  assert.match(await response.text(), /<h1>SDM 2026 Game<\/h1>/);
+  assert.match(await response.text(), /<h1>Signal Garden<\/h1>/);
 });
 
 test("health distinguishes a live server from unknown routes", async (context) => {
