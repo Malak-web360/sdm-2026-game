@@ -1,17 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { botInput } from "../src/bot.ts";
-import { round, choose } from "../src/garden.ts";
-
-test("the bot waits, submits once and needs a human match", () => {
-  const r = round(0);
-  assert.equal(botInput(0, false, r.nextBot, 2499), undefined);
-  const input = botInput(r.targets[1], false, r.nextBot, 2500);
-  assert.ok(input !== undefined);
-  choose(r, 1, input, r.step, 2500);
-  assert.equal(r.score, 0);
-  assert.equal(botInput(input, r.ready[1], r.nextBot, 2600), undefined);
-  choose(r, 0, r.targets[0], r.step, 3000);
-  assert.equal(r.score, 1);
-  assert.equal(r.nextBot, 5500);
+import { act, round, status, tick } from "../src/mansion.ts";
+test("the basement bot needs human evidence and can finish a round", () => {
+  for (let trial = 0; trial < 20; trial++) {
+    const r = round(0);
+    tick(r, 5000);
+    assert.equal(r.step, 0);
+    for (let i = 0; i < 4; i += 2) {
+      const t = 10000 + i * 10000;
+      act(r, 0, i, "share", r.puzzles[i].source, t);
+      tick(r, t + 2499);
+      assert.equal(r.step, i);
+      tick(r, t + 2500);
+      assert.equal(r.step, i + 1);
+      tick(r, t + 5000);
+      assert.ok(r.shared);
+      act(r, 0, i + 1, "solve", r.puzzles[i + 1].solution, t + 6000);
+    }
+    assert.equal(status(r, 60000), "won");
+  }
 });

@@ -1,6 +1,6 @@
 # SDM 2026 Game
 
-Starter project for a two-player cooperative browser game.
+The Last 10 Minutes is a cooperative escape room for two players in separate browsers.
 
 ## Local setup
 
@@ -20,10 +20,12 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 
-## How to play Signal Garden
+## How to play The Last 10 Minutes
 
-Create a garden, then share the six-character room code with a friend on the same server. They enter it and choose Join room. For solo play choose Add bot. The host starts the round.
+Choose **Create room**. Share the six-character room code with a friend, who enters it and selects **Join room**. Or choose **Add bot** to play solo. The host starts the clock with **Enter the manor**.
 
-Controls for both players are identical. Click or tap the tile matching their own symbol. When both match, a flower opens. A wrong tile clears both matches and costs five seconds. Grow 12 flowers in 120 seconds to win together. The host can start another round after a win or loss.
+The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
 
-Rooms live in memory on one server. Refreshing the same tab resumes a seat. Leaving a room does not free the seat, so create another room to change partners. Inactive rooms expire after 15 minutes. A restart clears all rooms.
+Use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. A shared hint costs fifteen seconds once per puzzle. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
+
+The bot takes the basement seat and uses the same actions as a human. It waits for shared evidence before attempting a lock. Refresh in the same tab to resume. To switch partners, start a new room. Rooms expire after fifteen minutes without activity and disappear on server restart.
