@@ -3,6 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY package.json ./
 COPY src/ ./src/
+RUN chmod -R a+rX /app
 USER node
 EXPOSE 3000
 CMD ["node", "src/dev.ts"]
