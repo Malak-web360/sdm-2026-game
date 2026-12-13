@@ -1,5 +1,9 @@
 # SDM 2026 Game
 
+[Play The Last 10 Minutes](https://sdm-2026-game.onrender.com/) · [Check server health](https://sdm-2026-game.onrender.com/health)
+
+The free Render server sleeps when idle. The first visit can take 50 seconds or longer. Rooms are stored in memory, so create a new room if the server restarts.
+
 The Last 10 Minutes is a cooperative escape room for two players in separate browsers.
 
 ## Local setup
