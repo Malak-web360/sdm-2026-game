@@ -17,3 +17,16 @@ test("the development server serves the browser entry page", async (context) => 
   assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
   assert.match(await response.text(), /<h1>SDM 2026 Game<\/h1>/);
 });
+
+test("health distinguishes a live server from unknown routes", async (context) => {
+  const server = createAppServer().listen(0, "127.0.0.1");
+  context.after(() => { server.close(); });
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}`;
+  const response = await fetch(base + "/health");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal((await fetch(base + "/unknown")).status, 404);
+});
