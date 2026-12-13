@@ -56,3 +56,7 @@ CI runs npm audit and Gitleaks. Fix vulnerable dependencies and rerun checks. If
 - Confirm evidence travels both ways and a replay resets both seats.
 - Repeat with a bot and check mobile controls.
 - Check that /health still returns HTTP 200 in Docker.
+
+## Local commit validation
+
+Run `git config --local core.hooksPath .githooks` to opt in after checking for existing hooks. This replaces the hooks directory for this checkout. Use a branch such as feat/42-example and a conventional subject followed by a blank line and `Refs #42`. CI repeats the validation on pull requests.

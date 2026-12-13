@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+branch=$(git branch --show-current)
+node --input-type=module - "$1" "$branch" <<'JS'
+import {readFileSync} from 'node:fs'
+import {valid} from './scripts/commit.mjs'
+const [file, branch] = process.argv.slice(2)
+if (!valid(readFileSync(file, 'utf8'), branch)) {
+  console.error('Use a conventional subject, blank line and standalone Refs #N matching ' + branch)
+  process.exit(1)
+}
+JS

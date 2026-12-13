@@ -1,4 +1,4 @@
-name: Commit conventions
+name: Conventional Commits and issue references
 on: pull_request
 permissions:
   contents: read
