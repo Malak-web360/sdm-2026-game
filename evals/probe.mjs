@@ -5,7 +5,7 @@ export async function probe(check){
   const server=createAppServer().listen(0,'127.0.0.1')
   await once(server,'listening')
   try {
-    const get=path=>fetch('http://127.0.0.1:'+server.address().port+path)
+    const get=path=>globalThis.fetch('http://127.0.0.1:'+server.address().port+path)
     const home=await get('/')
     assert.equal(home.status,200)
     assert.match(await home.text(),/SDM 2026 Game/)
