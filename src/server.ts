@@ -14,6 +14,12 @@ const homePage = `<!doctype html>
 
 export function createAppServer() {
   return createServer((request, response) => {
+    if (request.method === "GET" && request.url === "/health") {
+      response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ ok: true }));
+      return;
+    }
+
     if (request.method === "GET" && request.url === "/") {
       response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       response.end(homePage);
