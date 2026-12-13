@@ -1,0 +1,27 @@
+name: Container smoke test
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: docker build -t garden-test .
+      - run: |
+          docker run -d --name garden garden-test
+          trap 'docker logs garden; docker stop garden' EXIT
+          docker exec garden node -e '
+            if (process.getuid() === 0) process.exit(1)
+            const wait = require("node:timers/promises").setTimeout
+            async function probe() {
+              for (let i=0; i<20; i++) {
+                await wait(500)
+                const r = await fetch("http://127.0.0.1:3000/").catch(()=>null)
+                if (r?.ok) return
+              }
+              process.exit(1)
+            }
+            probe()'
