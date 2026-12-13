@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Last 10 Minutes · SDM 2026 Game</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :root {
+        color-scheme: dark;
+        --gold: #e4bd7d;
+        --rule: #9d7f4e88;
+        --ink: #101319;
+      }
+      body {
+        margin: 0;
+        background: #090c10;
+        color: #fff4db;
+        font:
+          16px/1.5 Georgia,
+          serif;
+        min-height: 100svh;
+      }
+      button,
+      input {
+        font: 600 12px system-ui;
+        letter-spacing: 0.07em;
+        color: inherit;
+        border: 1px solid var(--rule);
+        background: #12171ce6;
+        border-radius: 4px;
+        padding: 13px 15px;
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        border-color: var(--gold);
+        background: #373128;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .primary {
+        color: #251708;
+        background: linear-gradient(120deg, #f3d9a8, #d4a760);
+        border: 1px solid #ffe4ab;
+      }
+      .primary:hover,
+      .primary:focus-visible {
+        background: #ffdfa4;
+      }
+      main {
+        width: min(1140px, 95vw);
+        margin: auto;
+        padding-bottom: 20px;
+      }
+      header,
+      .row,
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: space-between;
+      }
+      header {
+        height: 74px;
+      }
+      b,
+      small,
+      label {
+        font: 600 11px/1.6 system-ui;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      header b:before {
+        content: "◇";
+        margin-right: 12px;
+        font: 24px Georgia;
+        vertical-align: middle;
+      }
+      #hero,
+      #scene {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        isolation: isolate;
+      }
+      #hero {
+        min-height: min(720px, 83svh);
+        display: grid;
+        align-items: center;
+        padding: clamp(22px, 6vw, 92px);
+      }
+      #hero:before,
+      #scene:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        background: url("/rooms.png") center top/100% 200% no-repeat;
+      }
+      #hero:before {
+        background-size: max(100%, 1500px) auto;
+        background-position: 62% top;
+      }
+      #hero:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(90deg, #090c10fa 0%, #090c10db 29%, #090c1040 80%),
+          linear-gradient(0deg, #070709aa, transparent 55%);
+        z-index: -1;
+      }
+      #intro {
+        max-width: 440px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: normal clamp(48px, 6vw, 86px) / 0.98 Georgia;
+        letter-spacing: -0.05em;
+        margin: 22px 0;
+      }
+      h1 em {
+        display: block;
+        color: var(--gold);
+        font-weight: normal;
+      }
+      p {
+        color: #d8d2c5;
+        font-size: 17px;
+      }
+      #intro p {
+        max-width: 370px;
+        margin: 18px 0 28px;
+      }
+      #home,
+      #lobby {
+        width: min(100%, 355px);
+      }
+      #home > .primary,
+      #lobby button {
+        width: 100%;
+        margin-bottom: 10px;
+      }
+      input {
+        width: 0;
+        flex: 1;
+        cursor: text;
+        text-transform: uppercase;
+        font-size: 16px;
+        letter-spacing: 0.12em;
+      }
+      #code {
+        font: 38px monospace;
+        letter-spacing: 0.18em;
+        color: #ffe4a6;
+      }
+      #lobby p {
+        margin: 10px 0 18px;
+      }
+      #scene {
+        aspect-ratio: 2;
+      }
+      #scene.cellar:before {
+        background-position: center bottom;
+      }
+      .spot {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        border-radius: 100%;
+        padding: 0;
+        width: 44px;
+        height: 44px;
+        background: #100d08b8;
+        color: #ffd691;
+        border: 1px solid #ffdc97;
+        font: 26px Georgia;
+        box-shadow:
+          0 0 0 5px #ffd68d29,
+          0 0 24px #f4a73980;
+      }
+      .spot span {
+        position: absolute;
+        top: 118%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #0b0c0de8;
+        font: 12px system-ui;
+        color: #fff4da;
+        padding: 3px 7px;
+        border-radius: 3px;
+      }
+      .spot.active {
+        background: #ffd58b;
+        color: #100d08;
+      }
+      .bar {
+        margin: 0 0 14px;
+        flex-wrap: wrap;
+      }
+      h2 {
+        font: normal clamp(23px, 3vw, 38px) Georgia;
+      }
+      #time {
+        font: 26px monospace;
+        font-variant-numeric: tabular-nums;
+        color: #f8cc85;
+      }
+      #desk {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        padding: 20px 4px;
+      }
+      #panel,
+      #mission {
+        border-top: 1px solid var(--rule);
+        padding: 16px 0;
+      }
+      #desk p {
+        font-size: 16px;
+        margin: 8px 0;
+      }
+      h3 {
+        font: normal 24px Georgia;
+        margin-bottom: 8px;
+      }
+      #evidence {
+        background: #ead9af;
+        color: #322614;
+        padding: 14px 18px;
+        font: 600 17px/1.8 Georgia;
+        margin-top: 12px;
+        white-space: pre-line;
+      }
+      #keys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin: 8px 0;
+      }
+      #keys button {
+        min-width: 42px;
+        font-size: 16px;
+      }
+      #answer {
+        font: 24px monospace;
+        letter-spacing: 0.3em;
+        color: #ffdc95;
+      }
+      #hintText,
+      #feedback,
+      #error {
+        color: #ffcb90;
+      }
+      #error {
+        background: #221815;
+        position: fixed;
+        bottom: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px;
+      }
+      #error:empty {
+        display: none;
+      }
+      #end {
+        text-align: center;
+        padding: 70px 20px;
+        border: 1px solid var(--rule);
+        background: radial-gradient(ellipse at top, #2b3037, #101112);
+      }
+      #end p {
+        margin: 20px auto;
+      }
+      #end h2 {
+        font-size: clamp(35px, 6vw, 75px);
+        margin-top: 20px;
+      }
+      @media (max-width: 680px) {
+        header {
+          height: 64px;
+        }
+        header b {
+          letter-spacing: 0.08em;
+          font-size: 10px;
+        }
+        header b:before {
+          display: none;
+        }
+        header button {
+          padding: 10px;
+          font-size: 11px;
+        }
+        #hero {
+          padding: 28px 20px;
+        }
+        #hero:before {
+          background-position: 53% top;
+        }
+        #intro {
+          width: 100%;
+          min-width: 0;
+        }
+        #hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #desk {
+          grid-template-columns: 1fr;
+          gap: 0;
+          padding: 12px 4px;
+        }
+        #mission,
+        #panel {
+          padding: 10px 0;
+        }
+        .spot {
+          height: 34px;
+          width: 34px;
+          font-size: 20px;
+        }
+        .spot span {
+          font-size: 10px;
+          padding: 1px 3px;
+        }
+        #time {
+          font-size: 20px;
+        }
+        .bar small {
+          font-size: 9px;
+          letter-spacing: 0.08em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>Blackthorn Manor</b>
+        <div class="row">
+          <button id="sound">Sound off</button
+          ><button id="leave" hidden>Leave</button>
+        </div>
+      </header>
+      <section id="hero">
+        <div id="intro">
+          <small>Escape room &nbsp; / &nbsp; Two players</small>
+          <h1>The Last <em>10 Minutes</em></h1>
+          <p>
+            One of you wakes in the library. One wakes below. The house seals at
+            midnight. Pass clues through the walls and open four locks before
+            the last bell.
+          </p>
+          <div id="home">
+            <button class="primary" data-action="create">Create room</button>
+            <form class="row">
+              <input
+                aria-label="Room code"
+                placeholder="Room code"
+                maxlength="6"
+                required
+                pattern="[a-fA-F0-9]{6}"
+              /><button>Join room</button>
+            </form>
+            <p>Playing alone? Create a room and add a bot.</p>
+          </div>
+          <div id="lobby" hidden>
+            <label>Room code</label>
+            <div id="code"></div>
+            <p id="partner"></p>
+            <button id="bot" data-action="bot">Add bot</button
+            ><button class="primary" id="start" data-action="start">
+              Enter the manor
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="play" hidden>
+        <div class="bar">
+          <h2 id="room"></h2>
+          <small id="progress"></small><time id="time"></time>
+        </div>
+        <div id="scene"></div>
+        <div id="desk">
+          <div id="mission">
+            <small id="task"></small>
+            <p id="prompt"></p>
+            <div id="evidence" hidden></div>
+            <p id="hintText"></p>
+            <button id="hint" data-action="hint" hidden>
+              Reveal hint (−15s)
+            </button>
+          </div>
+          <div id="panel" aria-live="polite">
+            <h3 id="object"></h3>
+            <p id="description"></p>
+            <button class="primary" id="share" hidden>Send evidence</button>
+            <div id="lock" hidden>
+              <output id="answer"></output>
+              <div id="keys"></div>
+              <div class="row">
+                <button id="clear">Clear</button
+                ><button class="primary" id="submit">Try combination</button>
+              </div>
+            </div>
+            <p id="feedback"></p>
+          </div>
+        </div>
+      </section>
+      <section id="end" hidden>
+        <small>Blackthorn Manor</small>
+        <h2 id="result"></h2>
+        <p id="stats"></p>
+        <button class="primary" id="again" data-action="start">
+          Play again
+        </button>
+      </section>
+      <div role="alert" id="error"></div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const objects = [
+        [
+          ["Books", 15, 22, "A bookcase with four brass letter wheels."],
+          [
+            "Journal",
+            22,
+            66,
+            "A botanist’s journal. Four stems leave shadows on the paper.",
+          ],
+          ["Portrait", 81, 25, "The countess stares at the open book."],
+          ["Clock", 92, 57, "The hands refuse to move."],
+        ],
+        [
+          ["Safe", 18, 48, "A steel dial guards a velvet-lined safe."],
+          ["Door", 54, 49, "A heavy oak door. The wood is too dark to read."],
+          ["Switches", 84, 40, "Three ceramic toggles. No current flows."],
+        ],
+      ];
+      let state,
+        selected = "",
+        answer = "",
+        busy = false,
+        queued,
+        audio,
+        music;
+      function tone(hz, duration = 0.4, gain = 0.06) {
+        if (!audio) return;
+        const o = audio.createOscillator(),
+          v = audio.createGain(),
+          now = audio.currentTime;
+        o.frequency.value = hz;
+        v.gain.setValueAtTime(0.0001, now);
+        v.gain.exponentialRampToValueAtTime(gain, now + 0.07);
+        v.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        o.connect(v).connect(audio.destination);
+        o.start();
+        o.stop(now + duration);
+      }
+      $("sound").onclick = () => {
+        if (audio) {
+          clearInterval(music);
+          audio.close();
+          audio = null;
+          $("sound").textContent = "Sound off";
+          return;
+        }
+        audio = new AudioContext();
+        let i = 0;
+        function phrase() {
+          tone(73.42, 5, 0.04);
+          tone([220, 233, 174, 146, 164, 110][i++ % 6], 3, 0.035);
+        }
+        phrase();
+        music = setInterval(phrase, 2400);
+        $("sound").textContent = "Sound on";
+      };
+      function show(id, on) {
+        $(id).hidden = !on;
+      }
+      function display() {
+        $("answer").textContent = answer.padEnd(4, "_");
+        $("submit").disabled = answer.length !== 4;
+      }
+      function inspect(name) {
+        selected = name;
+        answer = "";
+        const s = state;
+        const clue = ["Journal", "Safe", "Portrait", "Door"][s.step];
+        const found = s.finder && name === clue;
+        const lock = name === s.lock;
+        for (const el of $("scene").children)
+          el.classList.toggle("active", el.dataset.object === name);
+        $("object").textContent = name || "Inspect the room";
+        $("description").textContent = !name
+          ? "Select a marked object to examine it."
+          : found
+            ? s.evidence
+              ? "Evidence delivered. Your partner must open the lock."
+              : s.story + " Send it through the speaking tube."
+            : lock
+              ? s.evidence
+                ? "Enter four characters. A wrong attempt costs 10 seconds."
+                : "Waiting for your partner’s evidence."
+              : objects[s.seat].find((o) => o[0] === name)[3];
+        show("share", found && !s.evidence);
+        show("lock", lock && s.evidence);
+        $("keys").replaceChildren();
+        if (lock && s.evidence)
+          for (const key of s.keys) {
+            const el = document.createElement("button");
+            el.textContent = key;
+            el.onclick = () => {
+              if (answer.length < 4) {
+                answer += key;
+                display();
+                tone(260 + key.charCodeAt(0));
+              }
+            };
+            $("keys").append(el);
+          }
+        display();
+      }
+      function render(s) {
+        const old = state;
+        state = s;
+        const fresh =
+          old?.step !== s.step || old?.id !== s.id || old?.phase !== s.phase;
+        show("hero", s.phase === "lobby");
+        show("home", false);
+        show("lobby", true);
+        show("leave", true);
+        show("end", ["won", "lost"].includes(s.phase));
+        show("play", s.phase === "playing");
+        if (s.phase === "lobby") {
+          $("code").textContent = s.code;
+          $("partner").textContent = s.seat
+            ? "You’re in the basement. Waiting for the host."
+            : s.bot
+              ? "Your bot will search the basement and solve the clues you send."
+              : s.full
+                ? "Both players are here. You have the library."
+                : "Share this code with your partner or invite a bot.";
+          show("bot", !s.seat && (!s.full || s.bot));
+          $("bot").textContent = s.bot ? "Remove bot" : "Add bot";
+          show("start", !s.seat && s.full);
+          return;
+        }
+        if (s.phase !== "playing") {
+          $("result").textContent =
+            s.phase === "won" ? "You escaped together" : "Midnight has struck";
+          $("stats").textContent =
+            s.step +
+            " of 4 locks opened · " +
+            s.misses +
+            " mistakes · " +
+            s.hints +
+            " hints" +
+            (s.seat ? " · Waiting for host to replay" : "");
+          show("again", !s.seat);
+          if (fresh) tone(s.phase === "won" ? 660 : 65, 3);
+          return;
+        }
+        $("time").textContent =
+          String(Math.floor(s.left / 60)).padStart(2, "0") +
+          ":" +
+          String(s.left % 60).padStart(2, "0");
+        if (s.left <= 10 && old?.left !== s.left) tone(120);
+        if (fresh) {
+          $("scene").className = s.seat ? "cellar" : "";
+          $("room").textContent = s.seat ? "The Basement" : "The Library";
+          $("progress").textContent =
+            "Lock " + (s.step + 1) + " / 4 · " + s.code;
+          $("scene").replaceChildren();
+          for (const [name, x, y] of objects[s.seat]) {
+            const btn = document.createElement("button");
+            btn.className = "spot";
+            btn.dataset.object = name;
+            btn.style.left = x + "%";
+            btn.style.top = y + "%";
+            btn.innerHTML = "◇<span>" + name + "</span>";
+            btn.onclick = () => {
+              tone(180);
+              inspect(name);
+            };
+            $("scene").append(btn);
+          }
+          $("feedback").textContent = "";
+          selected = "";
+          tone(440, 1);
+        }
+        if (fresh || old?.evidence !== s.evidence) {
+          $("task").textContent = s.finder
+            ? "Find the evidence"
+            : "Open the " + s.lock;
+          $("prompt").textContent = s.finder ? s.search : s.instruction;
+          show("evidence", s.evidence);
+          $("evidence").textContent = s.evidence?.replaceAll(" / ", "\n") || "";
+          inspect(selected);
+        }
+        if (!fresh && s.misses > old.misses) {
+          tone(87, 1);
+          $("feedback").textContent = "Wrong combination. You lost 10 seconds.";
+          answer = "";
+          display();
+        }
+        show("hint", s.evidence && !s.hint);
+        $("hintText").textContent = s.hint || "";
+      }
+      async function request(action, value = "") {
+        if (busy) {
+          if (action !== "sync")
+            queued = { action, value, id: state?.id, step: state?.step };
+          return;
+        }
+        busy = true;
+        try {
+          const query = new URLSearchParams({
+            action,
+            value,
+            code:
+              state?.code ||
+              document.querySelector("input").value.toUpperCase(),
+            step: state?.step,
+            id: state?.id,
+          });
+          const response = await fetch("/mansion?" + query, {
+            method: "POST",
+            headers: { "X-Mansion": "1", Authorization: state?.key || "" },
+            signal: AbortSignal.timeout(6000),
+          });
+          const s = await response.json();
+          if (s.error) {
+            if (response.status === 403 || response.status === 404) {
+              sessionStorage.removeItem("manor");
+              state = null;
+              show("leave", true);
+            }
+            throw Error(s.error);
+          }
+          sessionStorage.setItem(
+            "manor",
+            JSON.stringify({ code: s.code, key: s.key }),
+          );
+          $("error").textContent = "";
+          render(s);
+        } catch (e) {
+          $("error").textContent = e.message;
+        } finally {
+          busy = false;
+          const q = queued;
+          queued = null;
+          if (q && q.id === state?.id && q.step === state?.step)
+            request(q.action, q.value);
+        }
+      }
+      for (const btn of document.querySelectorAll("[data-action]"))
+        btn.onclick = () => request(btn.dataset.action);
+      $("share").onclick = () => request("share", selected);
+      $("submit").onclick = () => request("solve", answer);
+      $("clear").onclick = () => {
+        answer = "";
+        display();
+      };
+      $("leave").onclick = () => {
+        sessionStorage.removeItem("manor");
+        location.reload();
+      };
+      document.querySelector("form").onsubmit = (e) => {
+        e.preventDefault();
+        request("join");
+      };
+      if (sessionStorage.manor) {
+        state = JSON.parse(sessionStorage.manor);
+        request("sync");
+      }
+      setInterval(() => {
+        if (state) request("sync");
+      }, 650);
+    </script>
+  </body>
+</html>

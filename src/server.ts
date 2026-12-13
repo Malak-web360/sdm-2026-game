@@ -1,15 +1,24 @@
 import { createServer } from "node:http";
 
 import { readFileSync } from "node:fs";
-import { garden } from "./garden.ts";
+import { mansion } from "./mansion.ts";
 
-const homePage = readFileSync(new URL("./garden.html", import.meta.url));
+const homePage = readFileSync(new URL("./mansion.html", import.meta.url));
 
+const art = readFileSync(new URL("./rooms.png", import.meta.url));
 export function createAppServer() {
-  const play = garden();
+  const play = mansion();
   return createServer((request, response) => {
+    if (request.method === "GET" && request.url === "/rooms.png") {
+      response.writeHead(200, { "Content-Type": "image/png" });
+      response.end(art);
+      return;
+    }
     if (request.method === "GET" && request.url === "/health") {
-      response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      response.writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
       response.end(JSON.stringify({ ok: true }));
       return;
     }
@@ -20,7 +29,7 @@ export function createAppServer() {
       return;
     }
 
-    if (request.url?.startsWith("/garden?")) return play(request, response);
+    if (request.url?.startsWith("/mansion?")) return play(request, response);
 
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("Not found");
