@@ -20,11 +20,14 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 ## Checks
 
 - `npm test` runs the automated tests.
+- Optional browser test with Python Playwright and Chromium installed: run `python3 test/practice.py` while the development server is running on port 3000.
 - `npm run check` runs ESLint, TypeScript type checking, and the tests.
 
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 
 ## How to play The Last 10 Minutes
+
+Try **Practice both roles** on the home screen for an untimed example. In the game the strip above the room shows your job. When a clue arrives, select the glowing lock and use the controls below the scene. A win earns one star, with an extra star for no mistakes and another for no hints.
 
 Choose **Create room**. Share the six-character room code with a friend, who enters it and selects **Join room**. Or choose **Add bot** to play solo. The host starts the clock with **Enter the manor**.
 

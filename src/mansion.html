@@ -345,6 +345,68 @@
           letter-spacing: 0.08em;
         }
       }
+      #lesson {
+        margin: auto;
+        width: min(440px, 92vw);
+        background: radial-gradient(ellipse at top, #302919, #101419 70%);
+        color: #fff3da;
+        border: 1px solid var(--gold);
+        padding: clamp(20px, 5vw, 36px);
+        text-align: center;
+      }
+      #lesson::backdrop {
+        background: #04080cea;
+      }
+      #lesson h2 {
+        margin: 18px 0;
+      }
+      #lesson button {
+        margin: 5px;
+      }
+      #lesson .sample {
+        font: 28px Georgia;
+        letter-spacing: 0.18em;
+        color: var(--gold);
+      }
+      #guide {
+        background: #211c15;
+        border-left: 3px solid var(--gold);
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        font: 15px/1.45 system-ui;
+      }
+      #guide strong,
+      #stars {
+        color: var(--gold);
+      }
+      .spot.target {
+        outline: 3px double #fff4bf;
+        outline-offset: 5px;
+        box-shadow: 0 0 32px 9px #ffaa32ad;
+      }
+      .spot.target span {
+        background: #ffde9b;
+        color: #19130c;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .spot.target {
+          animation: beacon 1.3s ease-in-out 3 alternate;
+        }
+        #stars {
+          animation: reveal 0.8s ease-out;
+        }
+        @keyframes beacon {
+          to {
+            outline-offset: 10px;
+          }
+        }
+        @keyframes reveal {
+          from {
+            opacity: 0;
+            transform: translateY(12px);
+          }
+        }
+      }
     </style>
   </head>
   <body>
@@ -376,6 +438,7 @@
                 pattern="[a-fA-F0-9]{6}"
               /><button>Join room</button>
             </form>
+            <button id="practice">◇ Practice both roles · No timer</button>
             <p>Playing alone? Create a room and add a bot.</p>
           </div>
           <div id="lobby" hidden>
@@ -389,10 +452,22 @@
           </div>
         </div>
       </section>
+      <dialog id="lesson" aria-labelledby="lessonTitle">
+        <small>Blackthorn Manor · Practice</small>
+        <h2 id="lessonTitle" tabindex="-1"></h2>
+        <p id="lessonText"></p>
+        <div class="sample" id="sample"></div>
+        <div id="choices"></div>
+        <p role="status" id="retry"></p>
+        <button id="exitLesson">Back to menu</button>
+      </dialog>
       <section id="play" hidden>
         <div class="bar">
           <h2 id="room"></h2>
           <small id="progress"></small><time id="time"></time>
+        </div>
+        <div id="guide" role="status">
+          <strong id="role"></strong> <span id="next"></span>
         </div>
         <div id="scene"></div>
         <div id="desk">
@@ -424,6 +499,7 @@
       <section id="end" hidden>
         <small>Blackthorn Manor</small>
         <h2 id="result"></h2>
+        <h3 id="stars"></h3>
         <p id="stats"></p>
         <button class="primary" id="again" data-action="start">
           Play again
@@ -433,6 +509,68 @@
     </main>
     <script>
       const $ = (id) => document.getElementById(id);
+      const practiceSteps = [
+        [
+          "Finder · Search",
+          "Someone hid a message between handwritten pages. Tap the object that fits.",
+          "",
+          ["◇ Clock", "◇ Journal"],
+          1,
+        ],
+        [
+          "Finder · Share",
+          "Four digits are written inside. Send them to the player in the basement.",
+          "4 1 7 3",
+          ["Send evidence"],
+          0,
+        ],
+        [
+          "Solver · Unlock",
+          "Now you’re in the basement. Your partner sent these digits. The lock says to read them backwards.",
+          "4 1 7 3",
+          ["4173", "3714"],
+          1,
+        ],
+        [
+          "Lock opened",
+          "After each lock, you swap jobs. Open four locks together in ten minutes. In the manor, tap the marked lock and enter each character yourself.",
+          "◇",
+          ["Finish practice"],
+          0,
+        ],
+      ];
+      function teach(index) {
+        if (index === practiceSteps.length) return $("lesson").close();
+        const [title, text, sample, options, correct] = practiceSteps[index];
+        $("lessonTitle").textContent = title;
+        $("lessonText").textContent = text;
+        $("sample").textContent = sample;
+        $("retry").textContent = "";
+        $("choices").replaceChildren();
+        options.forEach((label, i) => {
+          const button = document.createElement("button");
+          button.textContent = label;
+          button.className = "primary";
+          button.onclick = () => {
+            if (i !== correct) {
+              $("retry").textContent =
+                index === 0
+                  ? "Look for something you can write in."
+                  : "Start with 3, then read toward the left.";
+              return;
+            }
+            tone(330 + index * 110);
+            teach(index + 1);
+          };
+          $("choices").append(button);
+        });
+        $("lessonTitle").focus();
+      }
+      $("practice").onclick = () => {
+        $("lesson").showModal();
+        teach(0);
+      };
+      $("exitLesson").onclick = () => $("lesson").close();
       const objects = [
         [
           ["Books", 15, 22, "A bookcase with four brass letter wheels."],
@@ -517,6 +655,25 @@
                 ? "Enter four characters. A wrong attempt costs 10 seconds."
                 : "Waiting for your partner’s evidence."
               : objects[s.seat].find((o) => o[0] === name)[3];
+        $("role").textContent = s.finder ? "Finder · " : "Solver · ";
+        $("next").textContent = s.finder
+          ? s.evidence
+            ? "Clue sent. Your partner now has everything needed to open the lock."
+            : found
+              ? "Tap Send evidence below the room to pass the clue."
+              : s.search + " Select a diamond to investigate."
+          : !s.evidence
+            ? "Your partner is searching. You’ll open the " +
+              s.lock +
+              " when the clue arrives."
+            : lock
+              ? "Use the clue below and the keypad to open the " + s.lock + "."
+              : "Clue received! Tap the glowing " + s.lock + ".";
+        for (const el of $("scene").children)
+          el.classList.toggle(
+            "target",
+            !s.finder && !!s.evidence && el.dataset.object === s.lock,
+          );
         show("share", found && !s.evidence);
         show("lock", lock && s.evidence);
         $("keys").replaceChildren();
@@ -563,6 +720,11 @@
         if (s.phase !== "playing") {
           $("result").textContent =
             s.phase === "won" ? "You escaped together" : "Midnight has struck";
+          const stars = 1 + Number(!s.misses) + Number(!s.hints);
+          $("stars").textContent =
+            s.phase === "won"
+              ? "★".repeat(stars) + "☆".repeat(3 - stars) + " · Escape rating"
+              : "Try again with fresh clues";
           $("stats").textContent =
             s.step +
             " of 4 locks opened · " +
@@ -610,6 +772,7 @@
           $("prompt").textContent = s.finder ? s.search : s.instruction;
           show("evidence", s.evidence);
           $("evidence").textContent = s.evidence?.replaceAll(" / ", "\n") || "";
+          if (!fresh && !s.finder && s.evidence) tone(550);
           inspect(selected);
         }
         if (!fresh && s.misses > old.misses) {
@@ -621,9 +784,11 @@
         show("hint", s.evidence && !s.hint);
         $("hintText").textContent = s.hint || "";
       }
-      let events, retryAt = 0;
+      let events,
+        retryAt = 0;
       function subscribe(s) {
-        if (events || s.bot || !window.WebSocket || Date.now() < retryAt) return;
+        if (events || s.bot || !window.WebSocket || Date.now() < retryAt)
+          return;
         retryAt = Date.now() + 10000;
         const url = new URL("/events", location.href);
         url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
@@ -633,9 +798,13 @@
         socket.onmessage = () => {
           if (state?.key === s.key) request("sync");
         };
-        socket.onclose = () => { if (events === socket) events = null; };
+        socket.onclose = () => {
+          if (events === socket) events = null;
+        };
       }
+      let leaving = false;
       async function request(action, value = "") {
+        if (leaving) return;
         if (busy) {
           if (action !== "sync")
             queued = { action, value, id: state?.id, step: state?.step };
@@ -658,6 +827,7 @@
             signal: AbortSignal.timeout(6000),
           });
           const s = await response.json();
+          if (leaving) return;
           if (s.error) {
             if (response.status === 403 || response.status === 404) {
               sessionStorage.removeItem("manor");
@@ -693,6 +863,8 @@
         display();
       };
       $("leave").onclick = () => {
+        leaving = true;
+        events?.close();
         sessionStorage.removeItem("manor");
         location.reload();
       };
