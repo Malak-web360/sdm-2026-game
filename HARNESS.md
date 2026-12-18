@@ -8,7 +8,7 @@
 | H2 | AGENTS.md links to that file so instructions do not drift between tools. |
 | H3 | npm run check runs lint, strict TypeScript and tests so a passing smoke test alone cannot hide a type error. |
 | H4 | .github/workflows/ci.yml repeats checks on PRs and main to detect machine-specific assumptions. |
-| H5 | Issue #13 tracks requiring PRs and both check and security on main. Verify the live repository settings before relying on enforcement. |
+| H5 | The [main ruleset](https://github.com/Malak-web360/sdm-2026-game/settings/rules/29438890) requires pull requests and the GitHub Actions jobs `check` and `security`. See [Verification](#verification). |
 | H6 | The issue and PR templates ask for observable outcomes and closing references so reviewers can trace changes. |
 | H7 | The start-issue and review-change skills check for duplicate branches and missing verification evidence. |
 | H8 | The commits workflow validates conventional subjects and a standalone Refs line matching the branch. This catches accidental references to a different issue. |
@@ -60,4 +60,21 @@ For a focused run use node --test test/mansion.test.ts test/bot.test.ts.
 A green health probe shows the HTTP server is listening. It cannot prove a partner receives a clue.
 Two local browser sessions exercise separate seats but share a network. Repeat the browser checks across two devices after deployment.
 Rooms live in memory. A restart during a round loses progress even if the health check recovers.
-Check the active rules on main separately. A rules file in a pull request alone cannot enforce branch protection.
+## Verification
+
+GitHub enforces **Main PR and CI protection** on the default branch, currently `main`. The file `.github/main-rules.json` is an earlier example. Editing it does not change GitHub settings.
+
+Run these read-only commands with GitHub CLI to check the current policy without attempting a destructive push.
+
+```sh
+repo=Malak-web360/sdm-2026-game
+gh api repos/$repo --jq .default_branch
+gh api repos/$repo/rulesets/29438890 --jq '{enforcement,conditions,bypass_actors,current_user_can_bypass}'
+gh api repos/$repo/rules/branches/main
+gh api repos/$repo/commits/main/check-runs --jq '.check_runs[] | [.name,.app.id,.conclusion]'
+```
+
+- Verify that enforcement is `active`, the default branch is still `main`, and the bypass list is empty. The agent integration should report `never` for bypass access.
+- Look for `pull_request` and `required_status_checks`. The [CI workflow](.github/workflows/ci.yml) runs `check` for lint, types and tests and `security` for dependency and secret scans. Match both required contexts to GitHub Actions (app ID 15368).
+- Check for `deletion` and `non_fast_forward` separately. If either is missing, enable **Restrict deletions** or **Block force pushes** in the live ruleset and verify again.
+- Resolve review conversations before merging. The solo owner can review and merge their own PR after checks pass because the required approval count is zero. GitHub does not count self-approval. Only the human reviewer moves an issue from QA to Accepted after reviewing the result. The ruleset does not enforce that Project status.
