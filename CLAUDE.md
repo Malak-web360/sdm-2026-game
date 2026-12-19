@@ -60,3 +60,10 @@ CI runs npm audit and Gitleaks. Fix vulnerable dependencies and rerun checks. If
 ## Local commit validation
 
 Run `git config --local core.hooksPath .githooks` to opt in after checking for existing hooks. This replaces the hooks directory for this checkout. Use a branch such as feat/42-example and a conventional subject followed by a blank line and `Refs #42`. CI repeats the validation on pull requests.
+
+## Development issue intake
+
+Before Ready to development, apply a team label from the task template and run
+`gh issue view N --json body,labels | jq '{issue: .}' | node scripts/issue.mjs` with Node 24. Fix failures first. Confirm the goal explains the user benefit and each checkbox has an observable pass condition. CI checks structure. Humans judge measurability and evidence quality.
+
+For QA, put one numbered line per task under Verification in the PR, in checklist order. Include the test or observation and actual outcome, flag any unverified work and keep it out of QA. Leave historical checkboxes untouched. Issue edits trigger intake on the open issue. After changing criteria, update the PR evidence and rerun intake against the current issue.
