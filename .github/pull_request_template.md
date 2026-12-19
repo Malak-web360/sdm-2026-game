@@ -4,6 +4,8 @@ Closes #<!-- issue number -->
 <!-- Explain the behavior change and scope. -->
 
 ## Verification
+<!-- List one numbered result per Done when task, in order. Include the test or observation and its outcome. -->
+1. <!-- Replace with actual evidence. -->
 <!-- Include commands, results and any manual steps for the reviewer. -->
 
 ## Risks
