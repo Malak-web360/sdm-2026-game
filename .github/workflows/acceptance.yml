@@ -1,0 +1,51 @@
+name: Verify human acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+      sha:
+        description: Full reviewed head SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.actor == 'Malak-web360' && github.triggering_actor == 'Malak-web360'
+    runs-on: ubuntu-latest
+    environment: human-review
+    timeout-minutes: 5
+    env:
+      PR: ${{ inputs.pr }}
+      SHA: ${{ inputs.sha }}
+    steps:
+      - name: Bind verification to the current PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PR" =~ ^[1-9][0-9]*$ && "$SHA" =~ ^[a-f0-9]{40}$ ]] || exit 1
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)" = "$SHA"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f context=human-acceptance -f state=pending --silent
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify Project history using trusted main code
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_READ_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo "Missing PROJECT_READ_TOKEN"; exit 1; }
+          node scripts/acceptance.mjs "$PR" "$SHA"
+      - name: Publish verified result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f context=human-acceptance -f state=success --silent

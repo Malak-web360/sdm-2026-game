@@ -30,7 +30,7 @@ From the repository root use Node.js 24 to match CI.
 
 ## Definition of done
 
-Verify each issue criterion and include evidence in the PR. Update affected tests and documentation. Confirm both check and security are green on the latest commit. Only approve or merge after human acceptance and green CI, with explicit authorization. Never push directly to main. After merge, the human or Project automation moves the issue to Done.
+Verify each issue criterion and include evidence in the PR. Update affected tests and documentation. Confirm both check and security are green on the latest commit. Agents stop at QA. Never approve, accept, merge, enable auto-merge or trigger the owner acceptance workflow. Only Malak personally accepts and merges after green CI and the verification in HARNESS.md. Never push directly to main. After merge, the human or Project automation moves the issue to Done.
 
 ## Testing
 
