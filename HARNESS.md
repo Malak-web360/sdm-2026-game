@@ -86,3 +86,19 @@ The [effective rules for main](https://api.github.com/repos/Malak-web360/sdm-202
 The [CI workflow](.github/workflows/ci.yml) runs lint, type checking and tests in `check`, and dependency and secret scans in `security`.
 
 Resolve review conversations before merging. The solo owner can review and merge their own PR after checks pass because the required approval count is zero. GitHub does not count self-approval. Only the human reviewer moves an issue from QA to Accepted after reviewing the result. The ruleset does not enforce that Project status.
+
+## Human acceptance gate
+
+Agents stop at QA with evidence and green CI. Only Malak reviews, moves QA → Accepted and manually merges. No auto-merge. The owner must review the exact current commit again after any changes.
+
+### Activation after the workflow lands on main
+
+1. Create the human-review Actions environment restricted to main. Configure PROJECT_READ_TOKEN as an environment secret with read access to repository metadata, issues, pull requests and the owner's Project. Keep it separate from agent credentials. Never expose it to PR code.
+2. On the next personally reviewed PR, follow the verification steps below. Once GitHub has seen the status, add human-acceptance from GitHub Actions to the active main ruleset alongside check and security. Confirm the three contexts in live settings. Until then this is a voluntary gate. This PR cannot activate its own workflow.
+3. If verification fails, inspect the run and restore access or correct the evidence. Do not bypass the gate or manufacture historical transitions.
+
+### Owner verification
+
+Review the diff, evidence and green checks. Move the linked issue from QA to Accepted yourself. Copy the full head SHA from `gh pr view NUMBER --json headRefOid --jq .headRefOid`. In Actions → Verify human acceptance → Run workflow, select main and supply the PR number and reviewed SHA. The workflow runs trusted main code, sets a pending status on that commit and publishes success only after verifying the linked issue and latest Project transition. Missing permissions or insufficient visible history fail closed. For a read-only diagnostic use Node 24 and `node scripts/acceptance.mjs NUMBER SHA` with gh authenticated.
+
+Check the issue and SHA again immediately before manually merging. A new commit needs a new verification. Changes to Project status or PR text do not automatically invalidate an existing success on the same SHA. If review is withdrawn, return the issue to QA and rerun verification immediately before another review. The event proves account identity only. Protect owner credentials and never delegate acceptance to an agent using the same login.
