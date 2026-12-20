@@ -26,7 +26,7 @@ def practice(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which("chromium"))
-    for width in (390, 1240):
+    for width in (320, 375, 390, 1240):
         tab = browser.new_page(viewport={"width": width, "height": 850})
         practice(tab)
         tab.click('[data-action="create"]')

@@ -118,24 +118,29 @@ def play(host, guest, server):
         expect(page.locator("#hintText")).to_be_empty()
 
 
-with Popen(["node", "test/browser-server.mjs"], stdin=PIPE, stdout=PIPE,
-           text=True) as server, sync_playwright() as pw:
-    try:
-        browser = pw.chromium.launch(executable_path=which("chromium"))
-        host = browser.new_context().new_page()
-        guest = browser.new_context().new_page()
-        errors = []
-        for page in (host, guest):
-            page.on("pageerror", lambda error: errors.append(str(error)))
+def run(play_round):
+    with Popen(["node", "test/browser-server.mjs"], stdin=PIPE, stdout=PIPE,
+               text=True) as server, sync_playwright() as pw:
         try:
-            play(host, guest, server)
-            assert not errors, errors
-        except Exception:
-            Path("browser-results").mkdir(exist_ok=True)
-            for name, page in [("host", host), ("guest", guest)]:
-                page.screenshot(path=f"browser-results/{name}.png", full_page=True)
-            raise
+            browser = pw.chromium.launch(executable_path=which("chromium"))
+            host = browser.new_context().new_page()
+            guest = browser.new_context().new_page()
+            errors = []
+            for page in (host, guest):
+                page.on("pageerror", lambda error: errors.append(str(error)))
+            try:
+                play_round(host, guest, server)
+                assert not errors, errors
+            except Exception:
+                Path("browser-results").mkdir(exist_ok=True)
+                for name, page in [("host", host), ("guest", guest)]:
+                    page.screenshot(path=f"browser-results/{name}.png", full_page=True)
+                raise
+            finally:
+                browser.close()
         finally:
-            browser.close()
-    finally:
-        server.terminate()
+            server.terminate()
+
+
+if __name__ == "__main__":
+    run(play)

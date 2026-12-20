@@ -37,6 +37,15 @@
         padding: 13px 15px;
         cursor: pointer;
       }
+      button, input, select {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      :focus-visible, .spot.target:focus-visible {
+        outline: 3px solid white;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 6px #10141a;
+      }
       button:hover,
       button:focus-visible {
         border-color: var(--gold);
@@ -180,6 +189,8 @@
       }
       .spot {
         position: absolute;
+        left: var(--x);
+        top: var(--y);
         transform: translate(-50%, -50%);
         border-radius: 100%;
         padding: 0;
@@ -295,7 +306,7 @@
         margin: 8px 0;
       }
       #keys button {
-        min-width: 42px;
+        min-width: 44px;
         font-size: 16px;
       }
       #answer {
@@ -369,9 +380,14 @@
         #panel {
           padding: 10px 0;
         }
+        #scene {
+          width: 100%;
+          min-height: 194px;
+        }
+        .spot[data-object="Clock"] { top: 68%; }
         .spot {
-          height: 34px;
-          width: 34px;
+          /* Keep focus rings and labels inside the scene. */
+          left: clamp(30px, var(--x), 100% - 30px);
           font-size: 20px;
         }
         .spot span {
@@ -452,6 +468,8 @@
   </head>
   <body>
     <main>
+      <div id="updates" role="status" aria-atomic="true"
+        style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
       <header>
         <b>Blackthorn Manor</b>
         <div class="row">
@@ -489,7 +507,7 @@
           </div>
           <div id="lobby" hidden>
             <label>Room code</label>
-            <div id="code"></div>
+            <div id="code" tabindex="-1"></div>
             <p id="partner"></p>
             <button id="bot" data-action="bot">Add bot</button
             ><button class="primary" id="start" data-action="start">
@@ -509,10 +527,10 @@
       </dialog>
       <section id="play" hidden>
         <div class="bar">
-          <h2 id="room"></h2>
-          <small id="progress"></small><time id="time"></time>
+          <h2 id="room" tabindex="-1"></h2>
+          <small id="progress"></small><time id="time" role="timer" aria-live="off"></time>
         </div>
-        <div id="guide" role="status">
+        <div id="guide">
           <strong id="role"></strong> <span id="next"></span>
         </div>
         <div id="scene"></div>
@@ -521,7 +539,7 @@
             <small id="task"></small>
             <p id="prompt"></p>
             <div id="evidence" hidden></div>
-            <p id="hintText"></p>
+            <p id="hintText" role="status"></p>
             <button id="hint" data-action="hint" hidden>
               Reveal hint (−15s)
             </button>
@@ -585,7 +603,7 @@
       </section>
       <section id="end" hidden>
         <small>Blackthorn Manor</small>
-        <h2 id="result"></h2>
+        <h2 id="result" tabindex="-1"></h2>
         <h3 id="stars"></h3>
         <p id="stats"></p>
         <button class="primary" id="again" data-action="start">
@@ -867,6 +885,7 @@
         show("play", s.phase === "playing");
         if (s.phase === "lobby") {
           $("code").textContent = s.code;
+          if (fresh) $("code").focus();
           $("partner").textContent = s.seat
             ? "You’re in the basement. Waiting for the host."
             : s.bot
@@ -896,6 +915,7 @@
             " hints" +
             (s.seat ? " · Waiting for host to replay" : "");
           show("again", !s.seat);
+          if (fresh) $("result").focus();
           if (fresh) tone(s.phase === "won" ? 660 : 65, 3);
           return;
         }
@@ -914,8 +934,8 @@
             const btn = document.createElement("button");
             btn.className = "spot";
             btn.dataset.object = name;
-            btn.style.left = x + "%";
-            btn.style.top = y + "%";
+            btn.style.setProperty("--x", x + "%");
+            btn.style.setProperty("--y", y + "%");
             btn.innerHTML = "◇<span>" + name + "</span>";
             btn.onclick = () => {
               tone(180);
@@ -935,7 +955,14 @@
           show("evidence", s.evidence);
           $("evidence").textContent = s.evidence?.replaceAll(" / ", "\n") || "";
           if (!fresh && !s.finder && s.evidence) tone(550);
+          if (fresh) $("room").focus();
           inspect(selected);
+          // Keep the countdown and changes to individual controls out of this message.
+          $("updates").textContent = [
+            "Lock " + (s.step + 1) + " of 4.",
+            $("role").textContent + $("next").textContent,
+            s.evidence ? "Evidence: " + $("evidence").textContent : $("prompt").textContent,
+          ].join(" ");
         }
         if (!fresh && s.misses > old.misses) {
           tone(87, 1);
@@ -944,7 +971,7 @@
           display();
         }
         show("hint", s.evidence && !s.hint);
-        $("hintText").textContent = s.hint || "";
+        if (fresh || old.hint !== s.hint) $("hintText").textContent = s.hint || "";
       }
       let events,
         retryAt = 0;
