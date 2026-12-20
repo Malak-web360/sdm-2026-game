@@ -1,0 +1,92 @@
+"""Play both seats with the keyboard and check narrow viewports."""
+from playwright.sync_api import expect
+from gameplay import check_lock, run, solve
+
+
+def layout(page):
+    for width in (320, 375):
+        page.set_viewport_size({"width": width, "height": 760})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        problems = page.locator("button:visible, input:visible, select:visible, .spot span:visible").evaluate_all("""
+          elements => elements.filter(el => {
+            const b = el.getBoundingClientRect();
+            const parent = el.closest("#scene, #hero") || document.documentElement;
+            const area = parent.getBoundingClientRect();
+            return b.left < area.left || b.right > area.right ||
+              b.top < area.top || b.bottom > area.bottom ||
+              (!el.matches("span") && (b.width < 44 || b.height < 44));
+          }).map(el => el.outerHTML)
+        """)
+        assert not problems, (width, problems)
+
+
+def tab_to(page, target):
+    expect(target).to_be_visible()
+    for _ in range(32):
+        if target.evaluate("el => el === document.activeElement"):
+            assert target.evaluate("el => getComputedStyle(el).outlineStyle !== 'none'")
+            return
+        page.keyboard.press("Tab")
+    raise AssertionError(f"Cannot tab to {target}")
+
+
+def activate(page, selector):
+    tab_to(page, page.locator(selector))
+    page.keyboard.press("Enter")
+
+
+def play(host, guest, server):
+    url = server.stdout.readline().strip()
+    for page in (host, guest):
+        page.set_default_timeout(8000)
+        page.goto(url)
+        layout(page)
+    activate(host, '[data-action="create"]')
+    expect(host.locator("#code")).to_be_visible()
+    layout(host)
+    tab_to(guest, guest.locator("input"))
+    guest.keyboard.type(host.inner_text("#code"))
+    activate(guest, "form button")
+    activate(host, "#start")
+    locks = [("Journal", "Safe"), ("Safe", "Clock"),
+             ("Portrait", "Switches"), ("Door", "Books")]
+    for number, (source, lock) in enumerate(locks, 1):
+        finder, solver = (host, guest) if number % 2 else (guest, host)
+        check_lock(finder, solver, number)
+        for page, role in [(finder, "Finder"), (solver, "Solver")]:
+            expect(page.locator("#updates")).to_contain_text(f"Lock {number} of 4. {role}")
+            expect(page.locator("#time")).to_have_attribute("aria-live", "off")
+        activate(finder, f'[data-object="{source}"]')
+        expect(solver.locator("#evidence")).to_be_hidden()
+        layout(finder)
+        activate(finder, "#share")
+        for page in (finder, solver):
+            expect(page.locator("#evidence")).to_be_visible()
+        clue = solver.text_content("#evidence")
+        assert clue == finder.text_content("#evidence")
+        for page in (host, guest):
+            expect(page.locator("#updates")).to_contain_text(clue)
+        activate(solver, f'[data-object="{lock}"]')
+        layout(solver)
+        if lock == "Clock":
+            answer = solve(lock, clue)
+            for selector, value in [("#hour", int(answer[:2]) - 1), ("#minute", int(answer[2:]))]:
+                tab_to(solver, solver.locator(selector))
+                solver.keyboard.press("Home")
+                for _ in range(value):
+                    solver.keyboard.press("ArrowDown")
+        else:
+            for char in solve(lock, clue):
+                tab_to(solver, solver.locator("#keys").get_by_role("button", name=char, exact=True))
+                solver.keyboard.press("Enter")
+        activate(solver, "#submit")
+
+    for page in (host, guest):
+        expect(page.locator("#result")).to_have_text("You escaped together")
+        layout(page)
+    activate(host, "#again")
+    check_lock(host, guest, 1)
+
+
+if __name__ == "__main__":
+    run(play)
