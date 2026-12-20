@@ -5,10 +5,10 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { mysteries } from "./puzzles.ts";
-export function round(now: number) {
+export function round(now: number, puzzles = mysteries()) {
   return {
     deadline: now + 600000,
-    puzzles: mysteries(),
+    puzzles,
     step: 0,
     shared: false,
     hinted: false,
@@ -240,7 +240,11 @@ export function mansion(server: Server, clock = () => Date.now()) {
         (room.bot || room.keys.length === 2) &&
         (!game || status(game, now) !== "playing")
       ) {
-        room.game = round(now);
+        // Avoid repeating a clue from the immediately preceding game.
+        let puzzles = mysteries();
+        while (game && puzzles.some((p, i) => p.evidence === game.puzzles[i].evidence))
+          puzzles = mysteries();
+        room.game = round(now, puzzles);
         room.id++;
       } else if (!game || !act(game, seat, game.step, action, value, now)) {
         return send(

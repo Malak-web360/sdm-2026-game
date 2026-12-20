@@ -1,17 +1,21 @@
 import { randomInt } from "node:crypto";
 
-function shuffle<T>(values: T[]) {
-  for (let i = values.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1);
-    [values[i], values[j]] = [values[j], values[i]];
+type Draw = (limit: number) => number;
+
+export function mysteries(draw: Draw = randomInt) {
+  function shuffle<T>(values: T[]) {
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = draw(i + 1);
+      [values[i], values[j]] = [values[j], values[i]];
+    }
+    return values;
   }
-  return values;
-}
-export function mysteries() {
+  const compass = draw(2) === 1;
+  const eclipse = draw(2) === 1;
   const years = shuffle(["1873", "1842", "1896", "1815"]);
   const digits = shuffle("123456789".split("")).slice(0, 4);
-  const hour = randomInt(1, 12);
-  const minute = randomInt(1, 12) * 5;
+  const hour = 1 + draw(11);
+  const minute = (1 + draw(11)) * 5;
   const colors = shuffle(["Amber", "Blue", "Ivory"]);
   const words = shuffle(["MOTH", "DUST", "VEIL", "WOLF", "BELL", "DAWN"]);
   const word = words[0];
@@ -42,7 +46,9 @@ export function mysteries() {
         ] as const,
     ),
   );
-  return [
+  const bearings = ["North", "East", "South", "West"];
+  const marks = ["Sun", "Moon", "Star"];
+  const puzzles = [
     {
       source: "Journal",
       lock: "Safe",
@@ -108,4 +114,26 @@ export function mysteries() {
       solution: word,
     },
   ];
+  if (compass) {
+    Object.assign(puzzles[0], {
+      search: "The navigator wrote the garden route in a handwritten log.",
+      story: "A compass rose fills the page. A different digit marks each direction.",
+      evidence: shuffle(bearings.map((name, i) => name + " · " + digits[i])).join(" / "),
+      instruction: "Start at sunset. Read the four compass digits clockwise.",
+      hint: "The sun sets in the west. Go West, North, East, South.",
+      solution: digits[3] + digits.slice(0, 3).join(""),
+    });
+  }
+  if (eclipse) {
+    Object.assign(puzzles[2], {
+      story: "Each stone shows two of the three celestial marks. A third has faded away.",
+      evidence: colors.map((color, i) =>
+        color + " = " + marks.filter((_, j) => j !== i).join(" + ")
+      ).join(" / "),
+      instruction: "Choose the stone missing each mark in turn: Star, Sun, Moon, Star. A = Amber, B = Blue, I = Ivory.",
+      hint: "Each stone lacks one of Sun, Moon and Star. First find the stone showing Sun and Moon.",
+      solution: [2, 0, 1, 2].map((i) => colors[i][0]).join(""),
+    });
+  }
+  return puzzles;
 }

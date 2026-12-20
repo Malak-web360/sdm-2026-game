@@ -4,12 +4,26 @@ export function botInput(step: number, evidence: string | undefined) {
     return { action: "share", value: step === 1 ? "Safe" : "Door" };
   if (!evidence) return;
   const rows = evidence.split(" / ");
+  if (step === 0 && rows.some((row) => row.startsWith("West")))
+    return {
+      action: "solve",
+      value: ["West", "North", "East", "South"]
+        .map((direction) => rows.find((row) => row.startsWith(direction))?.slice(-1))
+        .join(""),
+    };
   if (step === 0)
     return {
       action: "solve",
       value: rows
         .sort()
         .map((x) => x.slice(-1))
+        .join(""),
+    };
+  if (rows[0].includes(" + "))
+    return {
+      action: "solve",
+      value: ["Star", "Sun", "Moon", "Star"]
+        .map((mark) => rows.find((row) => !row.includes(mark))?.[0])
         .join(""),
     };
   return {

@@ -61,6 +61,7 @@ test("two players can recover from invalid actions, retries and replay", async (
   now += 21000;
   const replay = await post(h, "start&id=1&step=1&seq=2");
   assert.equal(replay.id, 2);
+  assert.equal(replay.evidence, undefined);
   await post(h, "share&id=1&step=0&seq=3&value=Journal", 409);
   assert.deepEqual(await post(h, "sync"), replay);
   const stale = "hint&id=1&step=0&seq=2";
@@ -69,6 +70,8 @@ test("two players can recover from invalid actions, retries and replay", async (
   await post(h, "share&id=2&step=0&seq=3&value=Journal");
   const snapshot = await post(g, "sync");
   assert.equal(snapshot.misses, 0);
+  assert.ok(snapshot.evidence);
+  assert.notEqual(snapshot.evidence, shared.evidence);
   now += 1000;
   await post(g, "hint&id=2&step=0&seq=2");
 });
