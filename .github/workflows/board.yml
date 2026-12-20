@@ -1,0 +1,46 @@
+name: Project transitions
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        required: true
+        type: string
+      transition:
+        required: true
+        type: choice
+        options: [ready, start]
+  workflow_run:
+    workflows: [CI, Container smoke test, Conventional Commits and issue references, Development issue validation, Two-player browser test]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  checks: read
+  statuses: read
+
+jobs:
+  board:
+    if: >-
+      github.repository == 'Malak-web360/sdm-2026-game' &&
+      github.ref == 'refs/heads/main' && vars.BOARD_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    environment: project-board
+    concurrency: board-${{ github.event.workflow_run.head_sha || inputs.issue }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/board.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOARD_TOKEN: ${{ secrets.BOARD_TOKEN }}
