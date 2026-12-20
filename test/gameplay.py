@@ -1,0 +1,106 @@
+"""Run from the repository root with Node 24, Python Playwright and Chromium."""
+from pathlib import Path
+from shutil import which
+from subprocess import PIPE, Popen
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def solve(lock, evidence):
+    """Use only the solver's visible clues, independent of server answers."""
+    lines = evidence.splitlines()
+    if lock == "Safe":
+        return "".join(row[-1] for row in sorted(lines))
+    if lock == "Clock":
+        hours, minutes = map(int, evidence.split()[-1].split(":"))
+        hour, minute = divmod(720 - hours * 60 - minutes, 60)
+        return f"{hour or 12:02}{minute:02}"
+    if lock == "Switches":
+        colors = {line.split()[-1]: line[0] for line in lines}
+        return "".join(colors[mark] for mark in ("Moon", "Star", "Sun", "Moon"))
+    if lock == "Books":
+        return "".join(row.split("·")[1].strip()[0] for row in sorted(lines))
+    raise ValueError(lock)
+
+
+def check_lock(finder, solver, number):
+    for page, role in [(finder, "Finder"), (solver, "Solver")]:
+        expect(page.locator("#play")).to_be_visible()
+        expect(page.locator("#progress")).to_contain_text(f"Lock {number} / 4")
+        expect(page.locator("#role")).to_contain_text(role)
+        expect(page.locator("#evidence")).to_be_hidden()
+        expect(page.locator("#lock")).to_be_hidden()
+
+
+def play(host, guest, server):
+    url = server.stdout.readline().strip()
+    for page in (host, guest):
+        page.set_default_timeout(8000)
+        page.goto(url)
+    host.click('[data-action="create"]')
+    expect(host.locator("#code")).to_be_visible()
+    guest.fill("input", host.inner_text("#code"))
+    guest.click("form button")
+    host.click("#start")
+    locks = [("Journal", "Safe"), ("Safe", "Clock"),
+             ("Portrait", "Switches"), ("Door", "Books")]
+    for number, (source, lock) in enumerate(locks, 1):
+        finder, solver = (host, guest) if number % 2 else (guest, host)
+        check_lock(finder, solver, number)
+        finder.click(f'[data-object="{source}"]')
+        expect(solver.locator("#evidence")).to_be_hidden()
+        finder.click("#share")
+        for page in (finder, solver):
+            expect(page.locator("#evidence")).to_be_visible()
+        clue = solver.text_content("#evidence")
+        assert clue == finder.text_content("#evidence")
+        solver.click(f'[data-object="{lock}"]')
+        for char in solve(lock, clue):
+            solver.locator("#keys").get_by_role("button", name=char, exact=True).click()
+        solver.click("#submit")
+
+    for page in (host, guest):
+        expect(page.locator("#result")).to_have_text("You escaped together")
+        expect(page.locator("#stats")).to_contain_text("4 of 4 locks opened")
+    host.click("#again")
+    check_lock(host, guest, 1)
+    host.click('[data-object="Journal"]')
+    host.click("#share")
+    guest.click("#hint")
+    expect(host.locator("#time")).to_have_text("09:45")
+    # Let both seats poll before the deadline so neither looks abandoned.
+    print("near", file=server.stdin, flush=True)
+    for page in (host, guest):
+        expect(page.locator("#time")).to_have_text("00:05")
+    print("timeout", file=server.stdin, flush=True)
+    for page in (host, guest):
+        expect(page.locator("#result")).to_have_text("Midnight has struck")
+        expect(page.locator("#stats")).to_contain_text("0 of 4 locks opened")
+    host.click("#again")
+    check_lock(host, guest, 1)
+    for page in (host, guest):
+        expect(page.locator("#time")).to_have_text("10:00")
+        expect(page.locator("#hintText")).to_be_empty()
+
+
+with Popen(["node", "test/browser-server.mjs"], stdin=PIPE, stdout=PIPE,
+           text=True) as server, sync_playwright() as pw:
+    try:
+        browser = pw.chromium.launch(executable_path=which("chromium"))
+        host = browser.new_context().new_page()
+        guest = browser.new_context().new_page()
+        errors = []
+        for page in (host, guest):
+            page.on("pageerror", lambda error: errors.append(str(error)))
+        try:
+            play(host, guest, server)
+            assert not errors, errors
+        except Exception:
+            Path("browser-results").mkdir(exist_ok=True)
+            for name, page in [("host", host), ("guest", guest)]:
+                page.screenshot(path=f"browser-results/{name}.png", full_page=True)
+            raise
+        finally:
+            browser.close()
+    finally:
+        server.terminate()
