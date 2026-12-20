@@ -44,3 +44,13 @@ Keep the original tab open. When a connection drops, the game retries automatica
 A partner appears disconnected after 15 seconds without contact. During a round both seats stay reserved. Outside active play a guest inactive for two minutes loses the seat and can rejoin with the room code if it is free. The host seat stays private. Rooms expire after 15 minutes without either player or when the server restarts.
 
 Run `python3 test/recovery.py` with the local server running, Python Playwright and Chromium installed. It exercises two independent browser sessions, network loss, refresh and evidence sharing.
+
+### Action retries
+
+Each seat has its own sequence number. The browser sends the latest `seq`, round `id` and lock `step` for start, bot changes, evidence, hints and answers. Only accepted actions advance the sequence, including a valid wrong answer. Replaying a request cannot charge a second penalty. Refresh an older tab after a deployment to load the new protocol.
+
+- HTTP 400 indicates malformed parameters. Correct the request before retrying.
+- HTTP 409 indicates stale state or an unavailable action. Wait for automatic sync, check the lock and only submit again if still needed.
+- Each player can attempt eight gameplay actions per rolling second. HTTP 429 includes `Retry-After: 1`. Wait one second before trying again. Room creation, joining and recovery polling are separate from this limit.
+
+After an interrupted request, sync first. Never automatically resubmit a move with a fresh sequence number.
