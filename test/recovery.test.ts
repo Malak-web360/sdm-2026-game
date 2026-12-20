@@ -19,7 +19,7 @@ test("reserve active seats, release disconnected guests and expire abandoned roo
       "http://127.0.0.1:" +
         port +
         "/mansion?action=" +
-        action +
+        (action === "start" ? "start&id=0&seq=0" : action) +
         "&code=" +
         code,
       { method: "POST", headers: { "X-Mansion": "1", Authorization: key } },

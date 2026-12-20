@@ -836,12 +836,18 @@
         if (leaving || !navigator.onLine) return;
         if (recovering && state && action !== "sync") return;
         if (busy) {
-          if (action !== "sync")
-            queued = { action, value, id: state?.id, step: state?.step };
+          if (action !== "sync" && busy === "sync")
+            queued = {
+              action,
+              value,
+              seq: state?.seq,
+              id: state?.id,
+              step: state?.step,
+            };
           return;
         }
         const version = networkVersion;
-        busy = true;
+        busy = action;
         try {
           const query = new URLSearchParams({
             action,
@@ -849,7 +855,8 @@
             code:
               state?.code ||
               document.querySelector("input").value.toUpperCase(),
-            step: state?.step,
+            step: state?.step ?? "",
+            seq: state?.seq ?? "",
             id: state?.id,
           });
           const response = await fetch("/mansion?" + query, {
@@ -891,7 +898,12 @@
           busy = false;
           const q = queued;
           queued = null;
-          if (q && q.id === state?.id && q.step === state?.step)
+          if (
+            q &&
+            q.seq === state?.seq &&
+            q.id === state?.id &&
+            q.step === state?.step
+          )
             request(q.action, q.value);
         }
       }

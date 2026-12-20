@@ -69,19 +69,24 @@ export function act(
     if (value !== p.solution) {
       r.misses++;
       r.deadline -= 10000;
-      return;
+      return true;
     }
     r.step++;
     r.hinted = r.shared = false;
     r.nextBot = now + 2500;
-  }
+  } else return false;
+  return true;
 }
 export function tick(r: Round, now: number) {
   if (now < r.nextBot || status(r, now) !== "playing") return;
   const input = botInput(r.step, view(r, 1).evidence);
   if (input) act(r, 1, r.step, input.action, input.value, now);
 }
+function playerActions() {
+  return { seq: 0, recent: [] as number[] };
+}
 type Room = {
+  actions: ReturnType<typeof playerActions>[];
   keys: string[];
   bot: boolean;
   last: number;
@@ -146,6 +151,27 @@ export function mansion(server: Server, clock = () => Date.now()) {
       return send({ error: "Invalid request" }, 400);
     const arg = (name: string) => url.searchParams.get(name) ?? "";
     const action = arg("action");
+    const value = arg("value");
+    const fields = [...url.searchParams.keys()];
+    if (
+      new Set(fields).size !== fields.length ||
+      fields.some(
+        (f) => !["action", "code", "id", "step", "value", "seq"].includes(f),
+      ) ||
+      ![
+        "create",
+        "join",
+        "sync",
+        "start",
+        "bot",
+        "share",
+        "solve",
+        "hint",
+      ].includes(action) ||
+      value.length > 64 ||
+      (value && action !== "share" && action !== "solve")
+    )
+      return send({ error: "Invalid action or parameters" }, 400);
     let code = arg("code");
     let key = req.headers.authorization;
     if (action === "create") {
@@ -157,6 +183,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
       } while (rooms.has(code));
       key = randomUUID();
       rooms.set(code, {
+        actions: [playerActions()],
         keys: [key],
         bot: false,
         last: now,
@@ -175,6 +202,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
     ) {
       const dropped = room.keys.pop();
       room.seen.pop();
+      room.actions.pop();
       for (const [socket, listener] of listeners)
         if (listener.room === room && listener.key === dropped)
           socket.terminate();
@@ -184,26 +212,48 @@ export function mansion(server: Server, clock = () => Date.now()) {
         return send({ error: "Room full" }, 409);
       key = randomUUID();
       room.keys.push(key);
+      room.actions.push(playerActions());
     }
     const seat = room.keys.indexOf(key ?? "");
     if (seat < 0) return send({ error: "Session expired" }, 403);
+    const player = room.actions[seat];
+    if (!["create", "join", "sync"].includes(action)) {
+      // Limit attempts independently of scoring. Keep recovery polling available.
+      player.recent = player.recent.filter((time) => now - time < 1000);
+      if (player.recent.length >= 8) {
+        res.setHeader("Retry-After", "1");
+        return send({ error: "Wait one second before trying again." }, 429);
+      }
+      player.recent.push(now);
+      const game = room.game;
+      if (
+        arg("seq") !== String(player.seq) ||
+        arg("id") !== String(room.id) ||
+        arg("step") !== (game ? String(game.step) : "")
+      )
+        return send({ error: "Action out of date. Wait for sync." }, 409);
+      if (seat === 0 && !game && room.keys.length === 1 && action === "bot") {
+        room.bot = !room.bot;
+      } else if (
+        seat === 0 &&
+        action === "start" &&
+        (room.bot || room.keys.length === 2) &&
+        (!game || status(game, now) !== "playing")
+      ) {
+        room.game = round(now);
+        room.id++;
+      } else if (!game || !act(game, seat, game.step, action, value, now)) {
+        return send(
+          { error: "Action unavailable for this player or lock." },
+          409,
+        );
+      }
+      player.seq++;
+    }
     room.seen[seat] = now;
     room.last = now;
-    if (seat === 0 && !room.game && room.keys.length === 1 && action === "bot")
-      room.bot = !room.bot;
-    if (
-      seat === 0 &&
-      action === "start" &&
-      (room.bot || room.keys.length === 2) &&
-      (!room.game || status(room.game, now) !== "playing")
-    ) {
-      room.game = round(now);
-      room.id++;
-    }
     const r = room.game;
     if (r && room.bot) tick(r, now);
-    if (r && arg("id") === String(room.id) && arg("step") === String(r.step))
-      act(r, seat, r.step, action, arg("value"), now);
     if (["join", "start", "share", "solve", "hint"].includes(action))
       for (const [socket, listener] of listeners)
         if (
@@ -218,6 +268,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
       code,
       key,
       seat,
+      seq: player.seq,
       bot: room.bot,
       partnerAway: room.keys.length === 2 && now - room.seen[1 - seat] >= 15000,
       full: room.bot || room.keys.length === 2,
