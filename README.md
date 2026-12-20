@@ -54,3 +54,9 @@ Each seat has its own sequence number. The browser sends the latest `seq`, round
 - Each player can attempt eight gameplay actions per rolling second. HTTP 429 includes `Retry-After: 1`. Wait one second before trying again. Room creation, joining and recovery polling are separate from this limit.
 
 After an interrupted request, sync first. Never automatically resubmit a move with a fresh sequence number.
+
+### Two-player browser regression test
+
+After `npm ci`, install Python Playwright with `python3 -m pip install playwright==1.62.0` and run `python3 -m playwright install chromium`. Run `python3 test/gameplay.py` from the repository root. The test starts its own loopback server on an available port and uses system Chromium when available.
+
+The two players solve randomized clues through the UI. A controlled server clock makes the timeout repeatable. Both sessions check victory, timeout and replay. On failure inspect the assertion log and screenshots in `browser-results/`. The gameplay job uploads these screenshots for seven days on failed PR runs.
