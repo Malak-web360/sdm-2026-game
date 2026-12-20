@@ -247,6 +247,47 @@
         margin-top: 12px;
         white-space: pre-line;
       }
+      #dial {
+        display: block;
+        width: min(236px, 100%);
+        margin: 12px auto;
+        touch-action: none;
+        user-select: none;
+        cursor: grab;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          #343334,
+          #10151b 68%,
+          #5f4627 69%,
+          #dfbc81 70%,
+          #412c14 71%
+        );
+        box-shadow: 0 6px 16px #0009;
+      }
+      #dial:active {
+        cursor: grabbing;
+      }
+      #clockControls {
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      #clockControls select {
+        color: var(--gold);
+        background: var(--ink);
+        font: 20px Georgia;
+        border: 1px solid var(--rule);
+        padding: 6px;
+        min-height: 44px;
+      }
+      #clockControls select:focus-visible {
+        outline: 2px solid var(--gold);
+      }
+      #clockControls label {
+        display: inline-grid;
+        gap: 4px;
+        margin: 0 8px;
+      }
       #keys {
         display: flex;
         flex-wrap: wrap;
@@ -490,6 +531,47 @@
             <p id="description"></p>
             <button class="primary" id="share" hidden>Send evidence</button>
             <div id="lock" hidden>
+              <div id="clockControls" hidden>
+                <svg id="dial" viewBox="-110 -110 220 220" aria-hidden="true">
+                  <circle r="102" fill="none" stroke="#f4d293" />
+                  <circle
+                    r="96"
+                    fill="none"
+                    stroke="#c89f65"
+                    stroke-width="5"
+                    pathLength="60"
+                    stroke-dasharray=".1 .9"
+                  />
+                  <circle
+                    r="66"
+                    fill="none"
+                    stroke="#96754d"
+                    stroke-width=".6"
+                  />
+                  <g
+                    id="numbers"
+                    text-anchor="middle"
+                    fill="#ffe2ad"
+                    font-size="16"
+                  ></g>
+                  <g id="minuteHand" fill="#f3d9ac">
+                    <path d="M-2 12 L-2 -60 L0 -78 L2 -60 L2 12Z" />
+                    <circle cy="-69" r="5" />
+                  </g>
+                  <g id="hourHand" fill="#dc944d">
+                    <path d="M-3 9 L-5 -39 L0 -54 L5 -39 L3 9Z" />
+                    <circle cy="-42" r="7" />
+                  </g>
+                  <circle
+                    r="6"
+                    fill="#302110"
+                    stroke="#ffd28c"
+                    stroke-width="3"
+                  />
+                </svg>
+                <label>Hour<select id="hour"></select></label>
+                <label>Minute<select id="minute"></select></label>
+              </div>
               <output id="answer"></output>
               <div id="keys"></div>
               <div class="row">
@@ -635,7 +717,70 @@
       function show(id, on) {
         $(id).hidden = !on;
       }
+      const dial = $("dial");
+      const twoDigits = (n) => String(n).padStart(2, "0");
+      for (let n = 1; n <= 12; n++) {
+        const mark = document.createElementNS(dial.namespaceURI, "text");
+        const angle = (n * Math.PI) / 6;
+        mark.setAttribute("x", 81 * Math.sin(angle));
+        mark.setAttribute("y", 5 - 81 * Math.cos(angle));
+        mark.textContent = n;
+        $("numbers").append(mark);
+        $("hour").add(new Option(twoDigits(n), n));
+      }
+      for (let n = 0; n < 60; n++) $("minute").add(new Option(twoDigits(n), n));
+      $("hour").onchange = $("minute").onchange = display;
+      let drag;
+      function turn(event) {
+        if (!drag || drag.pointer !== event.pointerId) return;
+        const box = dial.getBoundingClientRect();
+        const x = event.clientX - box.left - box.width / 2;
+        const y = event.clientY - box.top - box.height / 2;
+        if (Math.hypot(x, y) < 10) return;
+        const degrees = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
+        if (drag.hour) {
+          $("hour").value =
+            Math.round((degrees - Number($("minute").value) / 2) / 30) % 12 ||
+            12;
+        } else $("minute").value = Math.round(degrees / 6) % 60;
+        display();
+      }
+      dial.onpointerdown = (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        const box = dial.getBoundingClientRect();
+        const distance = Math.hypot(
+          event.clientX - box.left - box.width / 2,
+          event.clientY - box.top - box.height / 2,
+        );
+        if (distance < 10) return;
+        drag = { pointer: event.pointerId, hour: distance < box.width * 0.26 };
+        dial.setPointerCapture(event.pointerId);
+        turn(event);
+      };
+      dial.onpointermove = turn;
+      dial.onlostpointercapture = () => {
+        drag = null;
+      };
       function display() {
+        if (!$("clockControls").hidden) {
+          if (!answer) {
+            $("hour").value = 12;
+            $("minute").value = 0;
+          }
+          const hour = Number($("hour").value),
+            minute = Number($("minute").value);
+          $("hourHand").setAttribute(
+            "transform",
+            "rotate(" + (hour * 30 + minute / 2) + ")",
+          );
+          $("minuteHand").setAttribute(
+            "transform",
+            "rotate(" + minute * 6 + ")",
+          );
+          answer = twoDigits(hour) + twoDigits(minute);
+          $("submit").disabled = false;
+          return;
+        }
         $("answer").textContent = answer.padEnd(4, "_");
         $("submit").disabled = answer.length !== 4;
       }
@@ -646,6 +791,12 @@
         const clue = ["Journal", "Safe", "Portrait", "Door"][s.step];
         const found = s.finder && name === clue;
         const lock = name === s.lock;
+        const clock = lock && name === "Clock" && !!s.evidence;
+        show("clockControls", clock);
+        show("answer", !clock);
+        show("keys", !clock);
+        $("submit").textContent = clock ? "Set time" : "Try combination";
+        $("clear").textContent = clock ? "Reset" : "Clear";
         for (const el of $("scene").children)
           el.classList.toggle("active", el.dataset.object === name);
         $("object").textContent = name || "Inspect the room";
@@ -657,7 +808,9 @@
               : s.story + " Send it through the speaking tube."
             : lock
               ? s.evidence
-                ? "Enter four characters. A wrong attempt costs 10 seconds."
+                ? clock
+                  ? "Drag the short gold hand for hours and the long ivory hand for minutes, or use the selectors. A wrong time costs 10 seconds."
+                  : "Enter four characters. A wrong attempt costs 10 seconds."
                 : "Waiting for your partner’s evidence."
               : objects[s.seat].find((o) => o[0] === name)[3];
         $("role").textContent = s.finder ? "Finder · " : "Solver · ";
@@ -672,7 +825,11 @@
               s.lock +
               " when the clue arrives."
             : lock
-              ? "Use the clue below and the keypad to open the " + s.lock + "."
+              ? clock
+                ? "Set the real time using the mirror clue."
+                : "Use the clue below and the keypad to open the " +
+                  s.lock +
+                  "."
               : "Clue received! Tap the glowing " + s.lock + ".";
         for (const el of $("scene").children)
           el.classList.toggle(
@@ -682,7 +839,7 @@
         show("share", found && !s.evidence);
         show("lock", lock && s.evidence);
         $("keys").replaceChildren();
-        if (lock && s.evidence)
+        if (lock && s.evidence && !clock)
           for (const key of s.keys) {
             const el = document.createElement("button");
             el.textContent = key;

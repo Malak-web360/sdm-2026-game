@@ -72,7 +72,7 @@ export function mysteries() {
         ":" +
         String(minute).padStart(2, "0"),
       instruction:
-        "Set the real time on the clock. Use four digits, including a leading zero if needed.",
+        "The mirror reverses the hands. Set the clock to the real time.",
       hint: "Subtract the mirror time from 12:00. Write 12 instead of 00 for midnight.",
       keys: "1234567890",
       solution:
