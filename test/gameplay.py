@@ -70,6 +70,41 @@ def check_lock(finder, solver, number):
         expect(page.locator("#lock")).to_be_hidden()
 
 
+def copy_room_code(host, url):
+    code = host.locator("#code")
+    copy = host.get_by_role("button", name="Copy room code")
+    status = host.locator('#copyStatus[role="status"]')
+    host.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
+    copy.click()
+    expect(status).to_have_text("Room code copied.")
+    copied = host.evaluate("navigator.clipboard.readText()")
+    assert copied == code.inner_text() and len(copied) == 6
+
+    host.evaluate("navigator.clipboard.writeText('')")
+    copy.focus()
+    host.keyboard.press("Enter")
+    expect(status).to_have_text("Room code copied.")
+    assert host.evaluate("navigator.clipboard.readText()") == copied
+
+    for clipboard in ("{ writeText: () => Promise.reject(new Error('Denied')) }",
+                      "undefined"):
+        host.evaluate(
+            "Object.defineProperty(navigator, 'clipboard', "
+            "{ configurable: true, value: " + clipboard + " })"
+        )
+        copy.click()
+        expect(status).to_have_text(
+            "Could not copy. Select and copy the room code manually."
+        )
+        expect(code).to_be_visible()
+        code.hover()
+        box = code.bounding_box()
+        host.mouse.click(box["x"] + 20, box["y"] + box["height"] / 2, click_count=2)
+        assert host.evaluate("getSelection().toString()") == copied
+    host.evaluate("delete navigator.clipboard")
+    return copied
+
+
 def play(host, guest, server):
     url = server.stdout.readline().strip()
     for page in (host, guest):
@@ -77,7 +112,7 @@ def play(host, guest, server):
         page.goto(url)
     host.click('[data-action="create"]')
     expect(host.locator("#code")).to_be_visible()
-    guest.fill("input", host.inner_text("#code"))
+    guest.fill("input", copy_room_code(host, url))
     guest.click("form button")
     host.click("#start")
     locks = [("Journal", "Safe"), ("Safe", "Clock"),
