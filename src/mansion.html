@@ -496,15 +496,16 @@
           </p>
           <div id="home">
             <button class="primary" data-action="create">Create room</button>
-            <form class="row">
+            <form class="row" id="joinForm" novalidate>
               <input
+                id="joinCode"
                 aria-label="Room code"
+                aria-describedby="joinError"
                 placeholder="Room code"
-                maxlength="6"
                 required
-                pattern="[a-fA-F0-9]{6}"
               /><button>Join room</button>
             </form>
+            <div id="joinError" role="alert"></div>
             <button id="practice">◇ Practice both roles · No timer</button>
             <p>Playing alone? Create a room and add a bot.</p>
           </div>
@@ -1041,9 +1042,7 @@
           const query = new URLSearchParams({
             action,
             value,
-            code:
-              state?.code ||
-              document.querySelector("input").value.toUpperCase(),
+            code: state?.code || (action === "join" ? $("joinCode").value : ""),
             step: state?.step ?? "",
             seq: state?.seq ?? "",
             id: state?.id,
@@ -1122,8 +1121,22 @@
         sessionStorage.removeItem("manor");
         location.reload();
       };
-      document.querySelector("form").onsubmit = (e) => {
+      const joinCode = $("joinCode");
+      joinCode.oninput = () => {
+        joinCode.removeAttribute("aria-invalid");
+        $("joinError").textContent = "";
+      };
+      $("joinForm").onsubmit = (e) => {
         e.preventDefault();
+        const code = joinCode.value.trim();
+        if (!/^[0-9a-fA-F]{6}$/.test(code)) {
+          joinCode.setAttribute("aria-invalid", "true");
+          $("joinError").textContent =
+            "Enter a six-character room code using letters A–F and numbers 0–9.";
+          joinCode.focus();
+          return;
+        }
+        joinCode.value = code.toUpperCase();
         request("join");
       };
       if (sessionStorage.manor) {

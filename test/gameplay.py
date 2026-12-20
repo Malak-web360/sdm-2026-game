@@ -1,5 +1,6 @@
 """Run from the repository root with Node 24, Python Playwright and Chromium."""
 from pathlib import Path
+import re
 from shutil import which
 from subprocess import PIPE, Popen
 
@@ -183,5 +184,53 @@ def run(play_round):
             server.terminate()
 
 
+def join_codes(host, guest, server):
+    url = server.stdout.readline().strip()
+    host.goto(url)
+    guest.goto(url)
+    guest.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
+    requests = []
+    guest.on("request", lambda request: requests.append(request.url))
+    field = guest.get_by_role("textbox", name="Room code")
+    join = guest.get_by_role("button", name="Join room")
+    error = guest.locator('#joinError[role="alert"]')
+    for invalid in ("", "123", "1234567", "12ZX34", "AA BB1"):
+        field.fill(invalid)
+        join.click()
+        expect(field).to_be_focused()
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_attribute("aria-describedby", "joinError")
+        expect(error).to_contain_text("Enter a six-character room code")
+
+    for index in range(2):
+        for _ in range(10):
+            host.get_by_role("button", name="Create room").click()
+            room_code = host.locator("#code")
+            expect(room_code).to_have_text(re.compile(r"^[A-F0-9]{6}$"))
+            code = room_code.inner_text()
+            if any(letter in code for letter in "ABCDEF"):
+                break
+            host.get_by_role("button", name="Leave").click()
+        else:
+            raise AssertionError("Could not obtain a room code containing a letter")
+        if index == 0:
+            field.fill(code)
+        else:
+            guest.evaluate("(code) => navigator.clipboard.writeText(code)",
+                           "  " + code.lower() + "  ")
+            field.press("Control+v")
+            expect(field).to_have_value("  " + code.lower() + "  ")
+        expect(error).to_be_empty()
+        expect(field).not_to_have_attribute("aria-invalid", "true")
+        join.click()
+        expect(guest.locator("#code")).to_have_text(code)
+        expect(host.locator("#start")).to_be_visible()
+        host.get_by_role("button", name="Leave").click()
+        guest.get_by_role("button", name="Leave").click()
+    joins = [url for url in requests if "action=join" in url]
+    assert len(joins) == 2, joins
+
+
 if __name__ == "__main__":
     run(play)
+    run(join_codes)
