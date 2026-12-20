@@ -9,12 +9,18 @@ from playwright.sync_api import expect, sync_playwright
 def solve(lock, evidence):
     """Use only the solver's visible clues, independent of server answers."""
     lines = evidence.splitlines()
+    if lock == "Safe" and "West" in evidence:
+        compass = {row.split()[0]: row[-1] for row in lines}
+        return "".join(compass[d] for d in ("West", "North", "East", "South"))
     if lock == "Safe":
         return "".join(row[-1] for row in sorted(lines))
     if lock == "Clock":
         hours, minutes = map(int, evidence.split()[-1].split(":"))
         hour, minute = divmod(720 - hours * 60 - minutes, 60)
         return f"{hour or 12:02}{minute:02}"
+    if lock == "Switches" and "+" in evidence:
+        return "".join(next(row[0] for row in lines if mark not in row)
+                       for mark in ("Star", "Sun", "Moon", "Star"))
     if lock == "Switches":
         colors = {line.split()[-1]: line[0] for line in lines}
         return "".join(colors[mark] for mark in ("Moon", "Star", "Sun", "Moon"))
