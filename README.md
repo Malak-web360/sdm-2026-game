@@ -33,7 +33,7 @@ Choose **Create room**. Share the six-character room code with a friend, who ent
 
 The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
 
-Use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. A shared hint costs fifteen seconds once per puzzle. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
+For the mirrored clock, drag the short gold hand for hours and the long ivory hand for minutes, or use the keyboard selectors. Choose **Set time**. **Reset** returns to 12:00. For other locks, use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. A shared hint costs fifteen seconds once per puzzle. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
 
 The bot takes the basement seat and uses the same actions as a human. It waits for shared evidence before attempting a lock. Refresh in the same tab to resume. To switch partners, start a new room. Rooms expire after fifteen minutes without activity and disappear on server restart.
 

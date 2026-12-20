@@ -23,6 +23,38 @@ def solve(lock, evidence):
     raise ValueError(lock)
 
 
+def set_clock(page, answer):
+    dial = page.locator("#dial")
+    expect(dial).to_be_visible()
+    dial.scroll_into_view_if_needed()
+    box = dial.bounding_box()
+    radius = box["width"] / 2
+    x, y = box["x"] + radius, box["y"] + radius
+
+    # Start with overlapping hands at noon, then drag each independently.
+    for length, direction in [(42, 1), (69, -1)]:
+        offset = radius * length / 110
+        page.mouse.move(x, y - offset)
+        page.mouse.down()
+        page.mouse.move(x + direction * offset, y, steps=8)
+        page.mouse.up()
+    hour, minute = page.locator("#hour"), page.locator("#minute")
+    expect(hour).to_have_value("3")
+    expect(minute).to_have_value("45")
+    page.click("#clear")
+    expect(hour).to_have_value("12")
+    expect(minute).to_have_value("0")
+    # Generated mirror clues always have nonzero minutes.
+    page.click("#submit")
+    expect(page.locator("#feedback")).to_contain_text("10 seconds")
+    hour.press("Home")
+    minute.press("ArrowDown")
+    expect(hour.locator("option:checked")).to_have_text("01")
+    expect(minute.locator("option:checked")).to_have_text("01")
+    hour.select_option(str(int(answer[:2])))
+    minute.select_option(str(int(answer[2:])))
+
+
 def check_lock(finder, solver, number):
     for page, role in [(finder, "Finder"), (solver, "Solver")]:
         expect(page.locator("#play")).to_be_visible()
@@ -55,8 +87,11 @@ def play(host, guest, server):
         clue = solver.text_content("#evidence")
         assert clue == finder.text_content("#evidence")
         solver.click(f'[data-object="{lock}"]')
-        for char in solve(lock, clue):
-            solver.locator("#keys").get_by_role("button", name=char, exact=True).click()
+        if lock == "Clock":
+            set_clock(solver, solve(lock, clue))
+        else:
+            for char in solve(lock, clue):
+                solver.locator("#keys").get_by_role("button", name=char, exact=True).click()
         solver.click("#submit")
 
     for page in (host, guest):
