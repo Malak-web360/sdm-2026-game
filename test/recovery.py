@@ -1,0 +1,42 @@
+"""Run against the local game with the same setup as practice.py."""
+from os import getenv
+from shutil import which
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which("chromium"))
+    host = browser.new_page()
+    guest = browser.new_page(viewport={"width": 390, "height": 850})
+    for page in (host, guest):
+        page.goto("http://127.0.0.1:" + getenv("PORT", "3000"))
+    host.click('[data-action="create"]')
+    expect(host.locator("#code")).to_be_visible()
+    guest.fill("input", host.inner_text("#code"))
+    guest.click("form button")
+    host.click("#start")
+    expect(guest.locator("#room")).to_have_text("The Basement")
+    prompt = guest.inner_text("#prompt")
+    status = guest.locator("#connection")
+    expect(status).to_have_text("Connected")
+    guest.context.set_offline(True)
+    expect(status).to_have_text("Offline")
+    guest.route("**/mansion?*", lambda route: route.abort())
+    guest.context.set_offline(False)
+    expect(status).to_have_text("Reconnecting…")
+    guest.unroute("**/mansion?*")
+    expect(status).to_have_text("Connected")
+    guest.reload()
+    expect(guest.locator("#room")).to_have_text("The Basement")
+    assert guest.inner_text("#prompt") == prompt
+    assert not guest.is_visible("#evidence")
+    host.reload()
+    expect(host.locator("#room")).to_have_text("The Library")
+    for spot in host.locator(".spot").all():
+        spot.click()
+        if host.is_visible("#share"):
+            host.click("#share")
+            break
+    expect(guest.locator("#evidence")).to_be_visible()
+    guest.click("#leave")
+    expect(guest.locator("#practice")).to_be_visible()
+    browser.close()
