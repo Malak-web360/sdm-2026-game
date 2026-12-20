@@ -85,10 +85,13 @@ type Room = {
   keys: string[];
   bot: boolean;
   last: number;
+  seen: number[];
   game?: Round;
   id: number;
 };
-export function mansion(server: Server) {
+export function mansion(server: Server, clock = () => Date.now()) {
+  const roomLifetime = 900000;
+  const guestGrace = 120000;
   const rooms = new Map<string, Room>();
   const events = new WebSocketServer({
     server,
@@ -110,7 +113,7 @@ export function mansion(server: Server) {
       if (
         listeners.has(socket) ||
         !room ||
-        Date.now() - room.last > 900000 ||
+        clock() - room.last > roomLifetime ||
         !room.keys.includes(key)
       )
         return socket.close(1008);
@@ -118,15 +121,20 @@ export function mansion(server: Server) {
       socket.send("sync");
     });
   });
+  function expire(now: number) {
+    for (const [code, room] of rooms)
+      if (now - room.last > roomLifetime) rooms.delete(code);
+  }
   const sweep = setInterval(() => {
+    expire(clock());
     for (const [socket, { room }] of listeners)
-      if (Date.now() - room.last > 900000) socket.terminate();
+      if (clock() - room.last > roomLifetime) socket.terminate();
   }, 60000);
   sweep.unref();
   server.once("close", () => clearInterval(sweep));
   return (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL("http://local" + req.url);
-    const now = Date.now();
+    const now = clock();
     const send = (data: object, code = 200) => {
       res.writeHead(code, {
         "Content-Type": "application/json",
@@ -141,18 +149,36 @@ export function mansion(server: Server) {
     let code = arg("code");
     let key = req.headers.authorization;
     if (action === "create") {
-      for (const [k, v] of rooms) if (now - v.last > 900000) rooms.delete(k);
+      expire(now);
       if (rooms.size >= 500)
         return send({ error: "Mansion full. Try later." }, 503);
       do {
         code = randomUUID().slice(0, 6).toUpperCase();
       } while (rooms.has(code));
       key = randomUUID();
-      rooms.set(code, { keys: [key], bot: false, last: now, id: 0 });
+      rooms.set(code, {
+        keys: [key],
+        bot: false,
+        last: now,
+        seen: [now],
+        id: 0,
+      });
     }
     const room = rooms.get(code);
-    if (!room || now - room.last > 900000)
+    if (!room || now - room.last > roomLifetime)
       return send({ error: "Room missing or expired" }, 404);
+    // A replacement may never inherit an active player's clues.
+    if (
+      room.keys.length === 2 &&
+      now - room.seen[1] >= guestGrace &&
+      (!room.game || status(room.game, now) !== "playing")
+    ) {
+      const dropped = room.keys.pop();
+      room.seen.pop();
+      for (const [socket, listener] of listeners)
+        if (listener.room === room && listener.key === dropped)
+          socket.terminate();
+    }
     if (action === "join") {
       if (room.keys.length > 1 || room.bot)
         return send({ error: "Room full" }, 409);
@@ -161,6 +187,7 @@ export function mansion(server: Server) {
     }
     const seat = room.keys.indexOf(key ?? "");
     if (seat < 0) return send({ error: "Session expired" }, 403);
+    room.seen[seat] = now;
     room.last = now;
     if (seat === 0 && !room.game && room.keys.length === 1 && action === "bot")
       room.bot = !room.bot;
@@ -192,6 +219,7 @@ export function mansion(server: Server) {
       key,
       seat,
       bot: room.bot,
+      partnerAway: room.keys.length === 2 && now - room.seen[1 - seat] >= 15000,
       full: room.bot || room.keys.length === 2,
       id: room.id,
       phase,

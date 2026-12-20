@@ -418,6 +418,11 @@
           ><button id="leave" hidden>Leave</button>
         </div>
       </header>
+      <div
+        id="connection"
+        role="status"
+        style="color: #e7c787; text-align: center"
+      ></div>
       <section id="hero">
         <div id="intro">
           <small>Escape room &nbsp; / &nbsp; Two players</small>
@@ -802,14 +807,40 @@
           if (events === socket) events = null;
         };
       }
-      let leaving = false;
+      let leaving = false,
+        recovering = false,
+        networkVersion = 0;
+      function connection(message) {
+        if ($("connection").textContent !== message)
+          $("connection").textContent = message;
+      }
+      function recover() {
+        recovering = true;
+        queued = null;
+        events?.close();
+        events = null;
+        retryAt = 0;
+        connection(navigator.onLine ? "Reconnecting…" : "Offline");
+      }
+      window.addEventListener("offline", () => {
+        networkVersion++;
+        recover();
+      });
+      window.addEventListener("online", () => {
+        connection(state ? "Reconnecting…" : "");
+        if (state) request("sync");
+        else recovering = false;
+      });
+      if (!navigator.onLine) recover();
       async function request(action, value = "") {
-        if (leaving) return;
+        if (leaving || !navigator.onLine) return;
+        if (recovering && state && action !== "sync") return;
         if (busy) {
           if (action !== "sync")
             queued = { action, value, id: state?.id, step: state?.step };
           return;
         }
+        const version = networkVersion;
         busy = true;
         try {
           const query = new URLSearchParams({
@@ -827,25 +858,35 @@
             signal: AbortSignal.timeout(6000),
           });
           const s = await response.json();
-          if (leaving) return;
+          if (leaving || version !== networkVersion) return;
           if (s.error) {
-            if (response.status === 403 || response.status === 404) {
+            if (state && (response.status === 403 || response.status === 404)) {
               sessionStorage.removeItem("manor");
               events?.close();
               state = null;
-              show("leave", true);
+              location.reload();
+              return;
             }
-            throw Error(s.error);
+            if (response.status >= 500) throw Error(s.error);
+            $("error").textContent = s.error;
+            return;
           }
           sessionStorage.setItem(
             "manor",
             JSON.stringify({ code: s.code, key: s.key }),
           );
           $("error").textContent = "";
+          recovering = false;
+          connection(
+            s.partnerAway ? "Connected · Partner disconnected" : "Connected",
+          );
           render(s);
           subscribe(s);
-        } catch (e) {
-          $("error").textContent = e.message;
+        } catch {
+          if (state) recover();
+          else
+            $("error").textContent =
+              "Could not reach the manor. Please try again.";
         } finally {
           busy = false;
           const q = queued;
@@ -874,6 +915,9 @@
       };
       if (sessionStorage.manor) {
         state = JSON.parse(sessionStorage.manor);
+        recover();
+        show("home", false);
+        show("leave", true);
         request("sync");
       }
       setInterval(() => {

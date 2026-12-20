@@ -6,7 +6,7 @@ import { mansion } from "./mansion.ts";
 const homePage = readFileSync(new URL("./mansion.html", import.meta.url));
 
 const art = readFileSync(new URL("./rooms.png", import.meta.url));
-export function createAppServer() {
+export function createAppServer(clock = () => Date.now()) {
   const server = createServer((request, response) => {
     if (request.method === "GET" && request.url === "/rooms.png") {
       response.writeHead(200, { "Content-Type": "image/png" });
@@ -33,6 +33,6 @@ export function createAppServer() {
     response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("Not found");
   });
-  const play = mansion(server);
+  const play = mansion(server, clock);
   return server;
 }

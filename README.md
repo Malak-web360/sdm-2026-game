@@ -36,3 +36,11 @@ The host searches the library and the partner explores the basement. Use the dia
 Use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. A shared hint costs fifteen seconds once per puzzle. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
 
 The bot takes the basement seat and uses the same actions as a human. It waits for shared evidence before attempting a lock. Refresh in the same tab to resume. To switch partners, start a new room. Rooms expire after fifteen minutes without activity and disappear on server restart.
+
+### Recovering a game
+
+Keep the original tab open. When a connection drops, the game retries automatically. Refreshing that tab restores your seat from its session key. The clock keeps running. Check the current lock after reconnecting because failed actions are never automatically resubmitted. WebSocket interruptions fall back to HTTP polling.
+
+A partner appears disconnected after 15 seconds without contact. During a round both seats stay reserved. Outside active play a guest inactive for two minutes loses the seat and can rejoin with the room code if it is free. The host seat stays private. Rooms expire after 15 minutes without either player or when the server restarts.
+
+Run `python3 test/recovery.py` with the local server running, Python Playwright and Chromium installed. It exercises two independent browser sessions, network loss, refresh and evidence sharing.
