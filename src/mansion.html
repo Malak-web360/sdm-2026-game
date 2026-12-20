@@ -181,6 +181,9 @@
       #lobby p {
         margin: 10px 0 18px;
       }
+      #lobby #copyStatus:empty {
+        margin: 0;
+      }
       #scene {
         aspect-ratio: 2;
       }
@@ -508,6 +511,8 @@
           <div id="lobby" hidden>
             <label>Room code</label>
             <div id="code" tabindex="-1"></div>
+            <button id="copyCode" type="button">Copy room code</button>
+            <p id="copyStatus" role="status"></p>
             <p id="partner"></p>
             <button id="bot" data-action="bot">Add bot</button
             ><button class="primary" id="start" data-action="start">
@@ -1098,6 +1103,18 @@
       $("clear").onclick = () => {
         answer = "";
         display();
+      };
+      $("copyCode").onclick = async () => {
+        const code = $("code");
+        const status = $("copyStatus");
+        status.textContent = "";
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = "Room code copied.";
+        } catch {
+          status.textContent =
+            "Could not copy. Select and copy the room code manually.";
+        }
       };
       $("leave").onclick = () => {
         leaving = true;
