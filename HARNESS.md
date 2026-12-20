@@ -102,3 +102,16 @@ Agents stop at QA with evidence and green CI. Only Malak reviews, moves QA → A
 Review the diff, evidence and green checks. Move the linked issue from QA to Accepted yourself. Copy the full head SHA from `gh pr view NUMBER --json headRefOid --jq .headRefOid`. In Actions → Verify human acceptance → Run workflow, select main and supply the PR number and reviewed SHA. The workflow runs trusted main code, sets a pending status on that commit and publishes success only after verifying the linked issue and latest Project transition. Missing permissions or insufficient visible history fail closed. For a read-only diagnostic use Node 24 and `node scripts/acceptance.mjs NUMBER SHA` with gh authenticated.
 
 Check the issue and SHA again immediately before manually merging. A new commit needs a new verification. Changes to Project status or PR text do not automatically invalidate an existing success on the same SHA. If review is withdrawn, return the issue to QA and rerun verification immediately before another review. The event proves account identity only. Protect owner credentials and never delegate acceptance to an agent using the same login.
+
+## Optional Project transitions
+
+After review and merge, restrict the project-board Actions environment to the main branch only. Store BOARD_TOKEN there only. Use a separate automation account with write access only to this Project and a short-lived classic token with project scope for this public repository. This scope covers all projects the account can edit. Never use the owner's review credential. Set the repository Actions variable BOARD_ENABLED to true last. Keep the environment restricted and review changes to trusted main workflows and scripts before merging.
+
+Create the planning:approved label once. Apply it only to tasks explicitly approved by Malak, including approved batches. It records planning, not human acceptance. Repository writers can apply it. After auto-add, dispatch from main with the issue number, wait for Ready, then dispatch start when work begins.
+
+```sh
+gh workflow run board.yml --ref main -f issue=N -f transition=ready
+gh workflow run board.yml --ref main -f issue=N -f transition=start
+```
+
+Successful PR workflow completions recheck the current head and six jobs before moving a single linked In progress issue to QA. Keep the job list in sync with CI. The workflow never checks out PR code. Board reads and writes are separate, so avoid concurrent manual edits. Check the actual board after each request. Missing run associations, drafts, delayed checks or disabled automation may require manual transitions in the same order after verification. Disable BOARD_ENABLED and revoke the token to retire automation. Existing human review and merge steps remain mandatory.
