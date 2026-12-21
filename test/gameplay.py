@@ -184,6 +184,26 @@ def run(play_round):
             server.terminate()
 
 
+def leave_room(page):
+    leave = page.locator("#leave")
+    saved = page.evaluate("sessionStorage.manor")
+    assert saved
+    for key in ("Escape", "Enter"):
+        leave.press("Enter")
+        dialog = page.get_by_role("dialog", name="Leave this room?")
+        expect(dialog).to_be_visible()
+        expect(dialog).to_contain_text("may not be able to rejoin")
+        expect(dialog.get_by_role("button", name="Stay")).to_be_focused()
+        page.keyboard.press(key)
+        expect(leave).to_be_focused()
+        assert page.evaluate("sessionStorage.manor") == saved
+    leave.click()
+    page.click("#confirmLeave")
+    expect(page.locator("#practice")).to_be_visible()
+    expect(page.locator("#sessionNotice")).to_be_empty()
+    assert not page.evaluate("sessionStorage.manor")
+
+
 def join_codes(host, guest, server):
     url = server.stdout.readline().strip()
     host.goto(url)
@@ -210,7 +230,7 @@ def join_codes(host, guest, server):
             code = room_code.inner_text()
             if any(letter in code for letter in "ABCDEF"):
                 break
-            host.get_by_role("button", name="Leave").click()
+            leave_room(host)
         else:
             raise AssertionError("Could not obtain a room code containing a letter")
         if index == 0:
@@ -225,8 +245,8 @@ def join_codes(host, guest, server):
         join.click()
         expect(guest.locator("#code")).to_have_text(code)
         expect(host.locator("#start")).to_be_visible()
-        host.get_by_role("button", name="Leave").click()
-        guest.get_by_role("button", name="Leave").click()
+        leave_room(host)
+        leave_room(guest)
     joins = [url for url in requests if "action=join" in url]
     assert len(joins) == 2, joins
 

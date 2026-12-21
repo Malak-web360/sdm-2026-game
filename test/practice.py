@@ -32,6 +32,8 @@ with sync_playwright() as pw:
         tab.click('[data-action="create"]')
         tab.wait_for_selector("#code")
         tab.click("#leave")
+        assert tab.evaluate("document.querySelector('#leaveDialog').scrollWidth <= innerWidth")
+        tab.click("#confirmLeave")
         tab.wait_for_selector("#practice")
         assert not tab.evaluate("sessionStorage.manor")
         tab.close()
