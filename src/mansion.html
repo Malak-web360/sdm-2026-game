@@ -405,7 +405,7 @@
           letter-spacing: 0.08em;
         }
       }
-      #lesson {
+      dialog {
         margin: auto;
         width: min(440px, 92vw);
         background: radial-gradient(ellipse at top, #302919, #101419 70%);
@@ -414,13 +414,13 @@
         padding: clamp(20px, 5vw, 36px);
         text-align: center;
       }
-      #lesson::backdrop {
+      dialog::backdrop {
         background: #04080cea;
       }
-      #lesson h2 {
+      dialog h2 {
         margin: 18px 0;
       }
-      #lesson button {
+      dialog button {
         margin: 5px;
       }
       #lesson .sample {
@@ -523,6 +523,14 @@
           </div>
         </div>
       </section>
+      <dialog id="leaveDialog" aria-labelledby="leaveTitle" aria-describedby="leaveWarning">
+        <h2 id="leaveTitle">Leave this room?</h2>
+        <p id="leaveWarning">
+          Leaving clears your saved seat. You may not be able to rejoin.
+        </p>
+        <button id="stay" class="primary" autofocus>Stay</button>
+        <button id="confirmLeave">Leave room</button>
+      </dialog>
       <dialog id="lesson" aria-labelledby="lessonTitle">
         <small>Blackthorn Manor · Practice</small>
         <h2 id="lessonTitle" tabindex="-1"></h2>
@@ -1117,7 +1125,11 @@
             "Could not copy. Select and copy the room code manually.";
         }
       };
-      $("leave").onclick = () => {
+      const leaveDialog = $("leaveDialog");
+      $("leave").onclick = () => leaveDialog.showModal();
+      $("stay").onclick = () => leaveDialog.close();
+      leaveDialog.onclose = () => $("leave").focus();
+      $("confirmLeave").onclick = () => {
         leaving = true;
         events?.close();
         sessionStorage.removeItem("manor");

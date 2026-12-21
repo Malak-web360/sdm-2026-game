@@ -38,7 +38,20 @@ with sync_playwright() as pw:
             host.click("#share")
             break
     expect(guest.locator("#evidence")).to_be_visible()
+    saved = guest.evaluate("sessionStorage.manor")
+    for action in ("stay", "escape"):
+        guest.click("#leave")
+        expect(guest.locator("#stay")).to_be_focused()
+        if action == "stay":
+            guest.click("#stay")
+        else:
+            guest.keyboard.press("Escape")
+        expect(guest.locator("#leave")).to_be_focused()
+        expect(guest.locator("#prompt")).to_have_text(prompt)
+        expect(guest.locator("#evidence")).to_be_visible()
+        assert guest.evaluate("sessionStorage.manor") == saved
     guest.click("#leave")
+    guest.click("#confirmLeave")
     expect(guest.locator("#practice")).to_be_visible()
     notice = guest.locator("#sessionNotice")
     expect(notice).to_be_empty()
