@@ -495,6 +495,7 @@
             the last bell.
           </p>
           <div id="home">
+            <div id="sessionNotice" role="alert"></div>
             <button class="primary" data-action="create">Create room</button>
             <form class="row" id="joinForm" novalidate>
               <input
@@ -1056,6 +1057,7 @@
           if (leaving || version !== networkVersion) return;
           if (s.error) {
             if (state && (response.status === 403 || response.status === 404)) {
+              sessionStorage.setItem("manorExit", String(response.status));
               sessionStorage.removeItem("manor");
               events?.close();
               state = null;
@@ -1123,6 +1125,7 @@
       };
       const joinCode = $("joinCode");
       joinCode.oninput = () => {
+        $("sessionNotice").textContent = "";
         joinCode.removeAttribute("aria-invalid");
         $("joinError").textContent = "";
       };
@@ -1139,6 +1142,13 @@
         joinCode.value = code.toUpperCase();
         request("join");
       };
+      const exitReason = sessionStorage.getItem("manorExit");
+      sessionStorage.removeItem("manorExit");
+      if (exitReason === "403" || exitReason === "404") {
+        $("sessionNotice").textContent = exitReason === "403"
+          ? "Your seat is no longer available. Create a new room or try joining again with the room code."
+          : "Your room expired or is no longer available. Create a new room or ask your partner for a new code.";
+      }
       if (sessionStorage.manor) {
         state = JSON.parse(sessionStorage.manor);
         recover();

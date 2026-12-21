@@ -11,7 +11,8 @@ with sync_playwright() as pw:
         page.goto("http://127.0.0.1:" + getenv("PORT", "3000"))
     host.click('[data-action="create"]')
     expect(host.locator("#code")).to_be_visible()
-    guest.fill("input", host.inner_text("#code"))
+    room_code = host.inner_text("#code")
+    guest.fill("input", room_code)
     guest.click("form button")
     host.click("#start")
     expect(guest.locator("#room")).to_have_text("The Basement")
@@ -39,4 +40,18 @@ with sync_playwright() as pw:
     expect(guest.locator("#evidence")).to_be_visible()
     guest.click("#leave")
     expect(guest.locator("#practice")).to_be_visible()
+    notice = guest.locator("#sessionNotice")
+    expect(notice).to_be_empty()
+    for code, reason in [(room_code, "seat"), ("missing", "room")]:
+        guest.evaluate("""code => sessionStorage.setItem("manor",
+            JSON.stringify({code, key: "expired"}))""", code)
+        guest.reload()
+        expect(notice).to_contain_text(reason)
+        expect(notice).to_have_attribute("role", "alert")
+        expect(notice).to_contain_text("Create a new room")
+        assert guest.evaluate("sessionStorage.getItem('manor')") is None
+        guest.reload()
+        expect(notice).to_be_empty()
+    guest.click('[data-action="create"]')
+    expect(guest.locator("#code")).to_be_visible()
     browser.close()
