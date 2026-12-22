@@ -497,6 +497,7 @@
           <div id="home">
             <div id="sessionNotice" role="alert"></div>
             <button class="primary" data-action="create">Create room</button>
+            <div id="createError" role="alert"></div>
             <form class="row" id="joinForm" novalidate>
               <input
                 id="joinCode"
@@ -1063,6 +1064,10 @@
         }
         const version = networkVersion;
         busy = action;
+        if (action === "create" || action === "join") {
+          $("createError").textContent = "";
+          $("error").textContent = "";
+        }
         try {
           const response = await postAction(action, value);
           const s = await response.json();
@@ -1074,6 +1079,15 @@
               events?.close();
               state = null;
               location.reload();
+              return;
+            }
+            if (
+              action === "create" &&
+              response.status === 503 &&
+              s.reason === "server_full"
+            ) {
+              $("createError").textContent =
+                "The server is full. Join an existing room or try again later.";
               return;
             }
             if (response.status >= 500) throw Error(s.error);

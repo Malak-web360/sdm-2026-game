@@ -29,7 +29,7 @@ The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 
 Try **Practice both roles** on the home screen for an untimed example. In the game the strip above the room shows your job. When a clue arrives, select the glowing lock and use the controls below the scene. A win earns one star, with an extra star for no mistakes and another for no hints.
 
-Choose **Create room**. Share the six-character room code with a friend, who enters it and selects **Join room**. Or choose **Add bot** to play solo. The host starts the clock with **Enter the manor**.
+Choose **Create room**. If the server has reached its 500-room limit, you can still join an existing room with a free seat or try creating one later. Share the six-character room code with a friend, who enters it and selects **Join room**. Or choose **Add bot** to play solo. The host starts the clock with **Enter the manor**.
 
 The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
 

@@ -9,6 +9,10 @@ const server = createAppServer(() => now).listen(0, "127.0.0.1");
 await once(server, "listening");
 stdout.write(`http://127.0.0.1:${server.address().port}\n`);
 for await (const line of createInterface({ input: stdin })) {
+  if (line === "expire") {
+    now += 900001;
+    stdout.write("expired\n");
+  }
   if (line === "near") now += 580000;
   if (line === "timeout") now += 20000;
 }
