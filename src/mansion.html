@@ -234,6 +234,21 @@
         font-variant-numeric: tabular-nums;
         color: #f8cc85;
       }
+      .countdown {
+        min-width: 82px;
+        text-align: center;
+        border-radius: 6px;
+      }
+      #minuteWarning {
+        display: block;
+        min-height: 16px;
+        font: bold 12px/16px system-ui, sans-serif;
+      }
+      .countdown:has(#minuteWarning:not(:empty)) {
+        background: #651f18;
+        box-shadow: 0 0 0 2px #ffac89;
+        color: #fff5e3;
+      }
       #desk {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -544,7 +559,11 @@
       <section id="play" hidden>
         <div class="bar">
           <h2 id="room" tabindex="-1"></h2>
-          <small id="progress"></small><time id="time" role="timer" aria-live="off"></time>
+          <small id="progress"></small>
+          <div class="countdown">
+            <time id="time" role="timer" aria-live="off"></time>
+            <span id="minuteWarning" role="status"></span>
+          </div>
         </div>
         <div id="guide">
           <strong id="role"></strong> <span id="next"></span>
@@ -899,6 +918,10 @@
         show("leave", true);
         show("end", ["won", "lost"].includes(s.phase));
         show("play", s.phase === "playing");
+        const warning = s.phase === "playing" && s.left <= 60 ? "Final minute" : "";
+        // Keep the live region stable between timer ticks.
+        if ($("minuteWarning").textContent !== warning)
+          $("minuteWarning").textContent = warning;
         if (s.phase === "lobby") {
           $("code").textContent = s.code;
           if (fresh) $("code").focus();

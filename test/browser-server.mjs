@@ -13,7 +13,7 @@ for await (const line of createInterface({ input: stdin })) {
     now += 900001;
     stdout.write("expired\n");
   }
-  if (line === "near") now += 580000;
+  if (line.startsWith("advance ")) now += Number(line.slice(8)) * 1000;
   if (line === "timeout") now += 20000;
 }
 server.close();
