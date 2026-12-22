@@ -33,7 +33,7 @@ Choose **Create room**. If the server has reached its 500-room limit, you can st
 
 The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
 
-Use Tab and Shift+Tab to move between controls, Enter to activate buttons and the arrow keys to adjust clock selectors. Escape closes practice. Screen readers receive role, lock and shared evidence updates without a countdown announcement every second.
+Use Tab and Shift+Tab to move between controls, Enter to activate buttons and the arrow keys to adjust clock selectors. Escape closes practice. At 60 seconds or less, **Final minute** appears under the timer even with sound off. Screen readers receive the warning, role, lock and shared evidence updates without a countdown announcement every second.
 
 The journal may contain burial dates or compass bearings. The portrait may show a single mark per stone or pairs with a missing mark. The Finder sends the evidence and the Solver reads the rule on their own screen. Replay refreshes the evidence for every lock.
 

@@ -145,18 +145,32 @@ def play(host, guest, server):
     host.click("#share")
     guest.click("#hint")
     expect(host.locator("#time")).to_have_text("09:45")
-    # Let both seats poll before the deadline so neither looks abandoned.
-    print("near", file=server.stdin, flush=True)
-    for page in (host, guest):
-        expect(page.locator("#time")).to_have_text("00:05")
+    host.locator("#leave").focus()
+    for seconds, clock in [(524, "01:01"), (1, "01:00"), (55, "00:05")]:
+        print(f"advance {seconds}", file=server.stdin, flush=True)
+        for page in (host, guest):
+            expect(page.locator("#time")).to_have_text(clock)
+            warning = page.locator('#minuteWarning[role="status"]')
+            if clock == "01:01":
+                expect(warning).to_be_empty()
+            else:
+                expect(warning).to_be_visible()
+                expect(warning).to_have_text("Final minute")
+                if clock == "01:00":
+                    warning.evaluate("el => window.warningText = el.firstChild")
+                else:
+                    assert warning.evaluate("el => el.firstChild === window.warningText")
+        expect(host.locator("#leave")).to_be_focused()
     print("timeout", file=server.stdin, flush=True)
     for page in (host, guest):
         expect(page.locator("#result")).to_have_text("Midnight has struck")
+        expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#stats")).to_contain_text("0 of 4 locks opened")
     host.click("#again")
     check_lock(host, guest, 1)
     for page in (host, guest):
         expect(page.locator("#time")).to_have_text("10:00")
+        expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#hintText")).to_be_empty()
 
 

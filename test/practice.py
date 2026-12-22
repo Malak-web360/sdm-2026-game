@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 def practice(page):
     page.goto("http://127.0.0.1:" + getenv("PORT", "3000"))
     page.click("#practice")
+    assert not page.is_visible("#minuteWarning")
     page.keyboard.press("Escape")
     assert not page.is_visible("#lesson")
     page.click("#practice")
