@@ -260,6 +260,45 @@ def join_codes(host, guest, server):
     assert len(leaves) == 4, leaves
 
 
+def capacity(host, guest, server):
+    url = server.stdout.readline().strip()
+    host.set_viewport_size({"width": 390, "height": 850})
+    host.goto(url)
+    create = host.get_by_role("button", name="Create room")
+    host.route("**/mansion?*", lambda route: route.fulfill(
+        status=503, json={"error": "Service unavailable"}), times=1)
+    create.click()
+    expect(host.locator("#error")).to_contain_text("Could not reach the manor")
+
+    # Fill only this isolated loopback server, which uses a controlled clock.
+    for _ in range(500):
+        room = host.request.post(url + "/mansion?action=create", headers={"X-Mansion": "1"})
+        assert room.status == 200
+    with host.expect_response("**/mansion?*") as blocked:
+        create.click()
+    assert blocked.value.status == 503
+    assert blocked.value.headers["content-type"].startswith("application/json")
+    assert blocked.value.json()["reason"] == "server_full"
+    alert = host.locator('#createError[role="alert"]')
+    expect(alert).to_be_visible()
+    expect(alert).to_have_text("The server is full. Join an existing room or try again later.")
+    expect(host.locator("#error")).to_be_empty()
+    assert not host.evaluate("sessionStorage.manor")
+
+    guest.goto(url)
+    code = room.json()["code"]
+    guest.fill("#joinCode", code)
+    guest.click("#joinForm button")
+    expect(guest.locator("#code")).to_have_text(code)
+
+    print("expire", file=server.stdin, flush=True)
+    assert server.stdout.readline().strip() == "expired"
+    create.click()
+    expect(host.locator("#code")).to_be_visible()
+    expect(alert).to_be_empty()
+
+
 if __name__ == "__main__":
     run(play)
     run(join_codes)
+    run(capacity)

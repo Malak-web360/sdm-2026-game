@@ -196,7 +196,10 @@ export function mansion(server: Server, clock = () => Date.now()) {
     if (action === "create") {
       expire(now);
       if (rooms.size >= 500)
-        return send({ error: "Mansion full. Try later." }, 503);
+        return send(
+          { error: "Mansion full. Try later.", reason: "server_full" },
+          503,
+        );
       do {
         code = randomUUID().slice(0, 6).toUpperCase();
       } while (rooms.has(code));
