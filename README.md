@@ -45,7 +45,7 @@ The bot takes the basement seat and uses the same actions as a human. It waits f
 
 Choose **Leave** and then **Leave room** to clear your saved seat. Choose **Stay** or press Escape to keep playing. The clock keeps running while the dialog is open.
 
-Keep the original tab open. When a connection drops, the game retries automatically. Refreshing that tab restores your seat from its session key. The clock keeps running. Check the current lock after reconnecting because failed actions are never automatically resubmitted. WebSocket interruptions fall back to HTTP polling.
+Keep the original tab open. When a connection drops, the game retries automatically. Refreshing that tab restores your seat from its session key. If the saved room data is damaged, the game clears that entry and shows a notice so you can create or join a room again. The clock keeps running. Check the current lock after reconnecting because failed actions are never automatically resubmitted. WebSocket interruptions fall back to HTTP polling.
 
 When a guest confirms leaving the lobby, the server frees their seat immediately for a replacement. If the request cannot reach the server, the usual inactivity timeout applies.
 

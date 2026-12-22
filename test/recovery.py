@@ -1,5 +1,7 @@
 """Run against the local game with the same setup as practice.py."""
+from json import dumps
 from os import getenv
+from uuid import uuid4
 from shutil import which
 from playwright.sync_api import sync_playwright, expect
 
@@ -9,6 +11,25 @@ with sync_playwright() as pw:
     guest = browser.new_page(viewport={"width": 390, "height": 850})
     for page in (host, guest):
         page.goto("http://127.0.0.1:" + getenv("PORT", "3000"))
+    # Both players should be able to start again after a damaged save.
+    key = str(uuid4())
+    errors, requests = [], []
+    for page in (host, guest):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("request", lambda request: requests.append(request.url))
+        page.evaluate("sessionStorage.other = 'keep'")
+        for raw in ("{", "", "null", "[]", "{}", dumps({"code": "ABC123"}),
+                    dumps({"code": 123456, "key": key}),
+                    dumps({"code": "ABC12Z", "key": key}),
+                    dumps({"code": "ABC123", "key": "broken"})):
+            page.evaluate("raw => sessionStorage.setItem('manor', raw)", raw)
+            page.reload()
+            assert not errors, errors
+            expect(page.locator('#sessionNotice[role="alert"]')).to_contain_text(
+                "Could not read your saved room")
+            assert page.evaluate("sessionStorage.getItem('manor')") is None
+            assert page.evaluate("sessionStorage.other") == "keep"
+    assert not any("action=sync" in url for url in requests)
     host.click('[data-action="create"]')
     expect(host.locator("#code")).to_be_visible()
     room_code = host.inner_text("#code")
@@ -55,9 +76,10 @@ with sync_playwright() as pw:
     expect(guest.locator("#practice")).to_be_visible()
     notice = guest.locator("#sessionNotice")
     expect(notice).to_be_empty()
-    for code, reason in [(room_code, "seat"), ("missing", "room")]:
-        guest.evaluate("""code => sessionStorage.setItem("manor",
-            JSON.stringify({code, key: "expired"}))""", code)
+    missing = "000000" if room_code != "000000" else "FFFFFF"
+    for code, reason in [(room_code, "seat"), (missing, "room")]:
+        guest.evaluate("save => sessionStorage.setItem('manor', JSON.stringify(save))",
+                       {"code": code, "key": key})
         guest.reload()
         expect(notice).to_contain_text(reason)
         expect(notice).to_have_attribute("role", "alert")

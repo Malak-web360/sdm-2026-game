@@ -1173,8 +1173,33 @@
           ? "Your seat is no longer available. Create a new room or try joining again with the room code."
           : "Your room expired or is no longer available. Create a new room or ask your partner for a new code.";
       }
-      if (sessionStorage.manor) {
-        state = JSON.parse(sessionStorage.manor);
+      function readSavedRoom(raw) {
+        let saved;
+        try {
+          saved = JSON.parse(raw);
+        } catch {
+          return null;
+        }
+        // Only restore the credentials issued by the server.
+        const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+        if (
+          typeof saved?.code !== "string" ||
+          !/^[0-9A-F]{6}$/.test(saved.code) ||
+          typeof saved.key !== "string" ||
+          !uuid.test(saved.key)
+        ) return null;
+        return { code: saved.code, key: saved.key };
+      }
+      const rawRoom = sessionStorage.getItem("manor");
+      if (rawRoom !== null) {
+        state = readSavedRoom(rawRoom);
+        if (!state) {
+          sessionStorage.removeItem("manor");
+          $("sessionNotice").textContent =
+            "Could not read your saved room. Create a new room or join with a room code.";
+        }
+      }
+      if (state) {
         recover();
         show("home", false);
         show("leave", true);
