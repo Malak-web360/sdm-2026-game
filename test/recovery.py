@@ -1,21 +1,21 @@
-"""Run against the local game with the same setup as practice.py."""
+"""Run from the repository root with Node 24, Python Playwright and Chromium."""
 from json import dumps
-from os import getenv
 from uuid import uuid4
-from shutil import which
-from playwright.sync_api import sync_playwright, expect
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=which("chromium"))
-    host = browser.new_page()
-    guest = browser.new_page(viewport={"width": 390, "height": 850})
+from playwright.sync_api import expect
+
+from gameplay import run
+
+
+def recovery(host, guest, server):
+    url = server.stdout.readline().strip()
+    guest.set_viewport_size({"width": 390, "height": 850})
     for page in (host, guest):
-        page.goto("http://127.0.0.1:" + getenv("PORT", "3000"))
+        page.goto(url)
     # Both players should be able to start again after a damaged save.
     key = str(uuid4())
-    errors, requests = [], []
+    requests = []
     for page in (host, guest):
-        page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("request", lambda request: requests.append(request.url))
         page.evaluate("sessionStorage.other = 'keep'")
         for raw in ("{", "", "null", "[]", "{}", dumps({"code": "ABC123"}),
@@ -24,7 +24,6 @@ with sync_playwright() as pw:
                     dumps({"code": "ABC123", "key": "broken"})):
             page.evaluate("raw => sessionStorage.setItem('manor', raw)", raw)
             page.reload()
-            assert not errors, errors
             expect(page.locator('#sessionNotice[role="alert"]')).to_contain_text(
                 "Could not read your saved room")
             assert page.evaluate("sessionStorage.getItem('manor')") is None
@@ -76,12 +75,16 @@ with sync_playwright() as pw:
     expect(guest.locator("#practice")).to_be_visible()
     notice = guest.locator("#sessionNotice")
     expect(notice).to_be_empty()
-    missing = "000000" if room_code != "000000" else "FFFFFF"
-    for code, reason in [(room_code, "seat"), (missing, "room")]:
+    for reason in ("seat", "room"):
+        if reason == "room":
+            print("expire", file=server.stdin, flush=True)
+            acknowledgement = server.stdout.readline().strip()
+            assert acknowledgement == "expired"
         guest.evaluate("save => sessionStorage.setItem('manor', JSON.stringify(save))",
-                       {"code": code, "key": key})
+                       {"code": room_code, "key": key})
         guest.reload()
-        expect(notice).to_contain_text(reason)
+        message = "Your room expired" if reason == "room" else "Your seat is no longer available"
+        expect(notice).to_contain_text(message)
         expect(notice).to_have_attribute("role", "alert")
         expect(notice).to_contain_text("Create a new room")
         assert guest.evaluate("sessionStorage.getItem('manor')") is None
@@ -89,4 +92,7 @@ with sync_playwright() as pw:
         expect(notice).to_be_empty()
     guest.click('[data-action="create"]')
     expect(guest.locator("#code")).to_be_visible()
-    browser.close()
+
+
+if __name__ == "__main__":
+    run(recovery)

@@ -53,7 +53,7 @@ A partner appears disconnected after 15 seconds without contact. During a round 
 
 If your saved seat is rejected or the room disappears, the lobby explains what happened once. Create a new room or rejoin an available room with a valid code.
 
-Run `python3 test/recovery.py` with the local server running, Python Playwright and Chromium installed. It exercises two independent browser sessions, network loss, refresh and evidence sharing.
+Run `python3 test/recovery.py` from the repository root with the browser dependencies listed below. The test starts its own loopback server and checks damaged saves, network loss, seat restoration, evidence sharing and expiry notices. On pull requests, the **Verify session recovery** step in the gameplay job runs the same test. Failed assertions save host and guest screenshots in `browser-results/`.
 
 ### Action retries
 
