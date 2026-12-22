@@ -1031,6 +1031,22 @@
         else recovering = false;
       });
       if (!navigator.onLine) recover();
+      function postAction(action, value = "") {
+        const query = new URLSearchParams({
+          action,
+          value,
+          code: state?.code || (action === "join" ? $("joinCode").value : ""),
+          step: state?.step ?? "",
+          seq: state?.seq ?? "",
+          id: state?.id,
+        });
+        return fetch("/mansion?" + query, {
+          method: "POST",
+          headers: { "X-Mansion": "1", Authorization: state?.key || "" },
+          keepalive: action === "leave",
+          signal: AbortSignal.timeout(action === "leave" ? 2000 : 6000),
+        });
+      }
       async function request(action, value = "") {
         if (leaving || !navigator.onLine) return;
         if (recovering && state && action !== "sync") return;
@@ -1048,19 +1064,7 @@
         const version = networkVersion;
         busy = action;
         try {
-          const query = new URLSearchParams({
-            action,
-            value,
-            code: state?.code || (action === "join" ? $("joinCode").value : ""),
-            step: state?.step ?? "",
-            seq: state?.seq ?? "",
-            id: state?.id,
-          });
-          const response = await fetch("/mansion?" + query, {
-            method: "POST",
-            headers: { "X-Mansion": "1", Authorization: state?.key || "" },
-            signal: AbortSignal.timeout(6000),
-          });
+          const response = await postAction(action, value);
           const s = await response.json();
           if (leaving || version !== networkVersion) return;
           if (s.error) {
@@ -1129,10 +1133,18 @@
       $("leave").onclick = () => leaveDialog.showModal();
       $("stay").onclick = () => leaveDialog.close();
       leaveDialog.onclose = () => $("leave").focus();
-      $("confirmLeave").onclick = () => {
+      $("confirmLeave").onclick = async () => {
+        if (leaving) return;
         leaving = true;
         events?.close();
         sessionStorage.removeItem("manor");
+        if (state?.seat === 1 && state.phase === "lobby") {
+          try {
+            await postAction("leave");
+          } catch {
+            // If unreachable, the server still releases inactive guests.
+          }
+        }
         location.reload();
       };
       const joinCode = $("joinCode");

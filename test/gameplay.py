@@ -245,10 +245,19 @@ def join_codes(host, guest, server):
         join.click()
         expect(guest.locator("#code")).to_have_text(code)
         expect(host.locator("#start")).to_be_visible()
+        leave_room(guest)
+        expect(host.locator("#bot")).to_be_visible()
+        expect(host.locator("#start")).to_be_hidden()
+        field.fill(code)
+        join.click()
+        expect(guest.locator("#code")).to_have_text(code)
+        expect(host.locator("#start")).to_be_visible()
         leave_room(host)
         leave_room(guest)
     joins = [url for url in requests if "action=join" in url]
-    assert len(joins) == 2, joins
+    assert len(joins) == 4, joins
+    leaves = [url for url in requests if "action=leave" in url]
+    assert len(leaves) == 4, leaves
 
 
 if __name__ == "__main__":

@@ -126,6 +126,24 @@ export function mansion(server: Server, clock = () => Date.now()) {
       socket.send("sync");
     });
   });
+  function releaseGuest(room: Room) {
+    const dropped = room.keys.pop();
+    room.seen.pop();
+    room.actions.pop();
+    for (const [socket, listener] of listeners)
+      if (listener.room === room && listener.key === dropped)
+        socket.terminate();
+  }
+  function notifyPartner(room: Room, key: string | undefined) {
+    for (const [socket, listener] of listeners)
+      if (
+        listener.room === room &&
+        listener.key !== key &&
+        socket.readyState === WebSocket.OPEN &&
+        !socket.bufferedAmount
+      )
+        socket.send("sync");
+  }
   function expire(now: number) {
     for (const [code, room] of rooms)
       if (now - room.last > roomLifetime) rooms.delete(code);
@@ -161,6 +179,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
       ![
         "create",
         "join",
+        "leave",
         "sync",
         "start",
         "bot",
@@ -200,12 +219,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
       now - room.seen[1] >= guestGrace &&
       (!room.game || status(room.game, now) !== "playing")
     ) {
-      const dropped = room.keys.pop();
-      room.seen.pop();
-      room.actions.pop();
-      for (const [socket, listener] of listeners)
-        if (listener.room === room && listener.key === dropped)
-          socket.terminate();
+      releaseGuest(room);
     }
     if (action === "join") {
       if (room.keys.length > 1 || room.bot)
@@ -232,6 +246,13 @@ export function mansion(server: Server, clock = () => Date.now()) {
         arg("step") !== (game ? String(game.step) : "")
       )
         return send({ error: "Action out of date. Wait for sync." }, 409);
+      if (action === "leave") {
+        if (seat !== 1 || game)
+          return send({ error: "Only a lobby guest can release a seat." }, 409);
+        releaseGuest(room);
+        notifyPartner(room, key);
+        return send({ leftRoom: true });
+      }
       if (seat === 0 && !game && room.keys.length === 1 && action === "bot") {
         room.bot = !room.bot;
       } else if (
@@ -259,14 +280,7 @@ export function mansion(server: Server, clock = () => Date.now()) {
     const r = room.game;
     if (r && room.bot) tick(r, now);
     if (["join", "start", "share", "solve", "hint"].includes(action))
-      for (const [socket, listener] of listeners)
-        if (
-          listener.room === room &&
-          listener.key !== key &&
-          socket.readyState === WebSocket.OPEN &&
-          !socket.bufferedAmount
-        )
-          socket.send("sync");
+      notifyPartner(room, key);
     const phase = r ? status(r, now) : "lobby";
     send({
       code,

@@ -47,6 +47,8 @@ Choose **Leave** and then **Leave room** to clear your saved seat. Choose **Stay
 
 Keep the original tab open. When a connection drops, the game retries automatically. Refreshing that tab restores your seat from its session key. The clock keeps running. Check the current lock after reconnecting because failed actions are never automatically resubmitted. WebSocket interruptions fall back to HTTP polling.
 
+When a guest confirms leaving the lobby, the server frees their seat immediately for a replacement. If the request cannot reach the server, the usual inactivity timeout applies.
+
 A partner appears disconnected after 15 seconds without contact. During a round both seats stay reserved. Outside active play a guest inactive for two minutes loses the seat and can rejoin with the room code if it is free. The host seat stays private. Rooms expire after 15 minutes without either player or when the server restarts.
 
 If your saved seat is rejected or the room disappears, the lobby explains what happened once. Create a new room or rejoin an available room with a valid code.

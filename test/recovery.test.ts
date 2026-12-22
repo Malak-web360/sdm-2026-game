@@ -25,6 +25,7 @@ test("reserve active seats, release disconnected guests and expire abandoned roo
       { method: "POST", headers: { "X-Mansion": "1", Authorization: key } },
     );
     assert.equal(response.status, status);
+    assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
     return (await response.json()) as {
       code: string;
       key: string;
@@ -33,11 +34,22 @@ test("reserve active seats, release disconnected guests and expire abandoned roo
       search?: string;
       lock?: string;
       phase: string;
+      leftRoom?: boolean;
+      error?: string;
     };
   }
   const host = await post("create");
   code = host.code;
+  const departing = await post("join");
+  const leave = "leave&id=0&seq=0";
+  await post(leave, host.key, 409);
+  await post("leave&id=0&seq=1", departing.key, 409);
+  await post("join", "", 409);
+  assert.equal((await post(leave, departing.key)).leftRoom, true);
   const first = await post("join");
+  assert.notEqual(first.key, departing.key);
+  await post("sync", departing.key, 403);
+  assert.equal((await post(leave, departing.key, 403)).error, "Session expired");
   now += 15000;
   assert.equal((await post("sync", host.key)).partnerAway, true);
   await post("join", "", 409);
@@ -47,6 +59,8 @@ test("reserve active seats, release disconnected guests and expire abandoned roo
   assert.notEqual(first.key, next.key);
   await post("sync", first.key, 403);
   assert.ok((await post("start", host.key)).search);
+  await post(leave, next.key, 409);
+  await post("leave&id=1&seq=0&step=0", next.key, 409);
   now += 130000;
   await post("join", "", 409);
   const guest = await post("sync", next.key);
