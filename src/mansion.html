@@ -755,15 +755,26 @@
         o.start();
         o.stop(now + duration);
       }
-      $("sound").onclick = () => {
-        if (audio) {
-          clearInterval(music);
-          audio.close();
-          audio = null;
-          $("sound").textContent = "Sound off";
+      const sound = $("sound");
+      let soundEnabled = false;
+      try {
+        soundEnabled = localStorage.getItem("manorSound") === "on";
+      } catch {
+        // Storage can be disabled. Keep the current tab usable.
+      }
+      function showSound() {
+        sound.textContent = soundEnabled ? "Sound on" : "Sound off";
+        sound.setAttribute("aria-pressed", String(soundEnabled));
+      }
+      function startSound() {
+        if (!soundEnabled || audio) return;
+        try {
+          audio = new AudioContext();
+        } catch {
+          soundEnabled = false;
+          showSound();
           return;
         }
-        audio = new AudioContext();
         let i = 0;
         function phrase() {
           tone(73.42, 5, 0.04);
@@ -771,7 +782,24 @@
         }
         phrase();
         music = setInterval(phrase, 2400);
-        $("sound").textContent = "Sound on";
+      }
+      showSound();
+      // Restoring a preference must not start audio before user interaction.
+      document.addEventListener("click", startSound, { once: true });
+      sound.onclick = () => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) startSound();
+        else if (audio) {
+          clearInterval(music);
+          audio.close();
+          audio = null;
+        }
+        showSound();
+        try {
+          localStorage.setItem("manorSound", soundEnabled ? "on" : "off");
+        } catch {
+          // The preference still applies until the next reload.
+        }
       };
       function show(id, on) {
         $(id).hidden = !on;

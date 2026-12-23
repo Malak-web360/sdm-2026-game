@@ -27,6 +27,8 @@ The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 
 ## How to play The Last 10 Minutes
 
+Sound starts off by default. This browser remembers your choice when local storage is available. If enabled, audio starts after your first click, tap or keyboard button activation.
+
 Try **Practice both roles** on the home screen for an untimed example. In the game the strip above the room shows your job. When a clue arrives, select the glowing lock and use the controls below the scene. A win earns one star, with an extra star for no mistakes and another for no hints.
 
 Choose **Create room**. If the server has reached its 500-room limit, you can still join an existing room with a free seat or try creating one later. Share the six-character room code with a friend, who enters it and selects **Join room**. Or choose **Add bot** to play solo. The host starts the clock with **Enter the manor**.
