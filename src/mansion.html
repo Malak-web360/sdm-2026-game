@@ -547,6 +547,12 @@
         <button id="stay" class="primary" autofocus>Stay</button>
         <button id="confirmLeave">Leave room</button>
       </dialog>
+      <dialog id="hintDialog" aria-labelledby="hintTitle" aria-describedby="hintCost">
+        <h2 id="hintTitle">Reveal a shared hint?</h2>
+        <p id="hintCost">Both players will see the hint. You’ll lose 15 seconds from the shared clock, which keeps running.</p>
+        <button id="cancelHint" class="primary" autofocus>Cancel</button>
+        <button id="confirmHint">Reveal hint</button>
+      </dialog>
       <dialog id="lesson" aria-labelledby="lessonTitle">
         <small>Blackthorn Manor · Practice</small>
         <h2 id="lessonTitle" tabindex="-1"></h2>
@@ -575,7 +581,7 @@
             <p id="prompt"></p>
             <div id="evidence" hidden></div>
             <p id="hintText" role="status"></p>
-            <button id="hint" data-action="hint" hidden>
+            <button id="hint" aria-haspopup="dialog" hidden>
               Reveal hint (−15s)
             </button>
           </div>
@@ -912,6 +918,7 @@
         state = s;
         const fresh =
           old?.step !== s.step || old?.id !== s.id || old?.phase !== s.phase;
+        if (hintDialog.open && (fresh || s.hint || !s.evidence)) hintDialog.close();
         show("hero", s.phase === "lobby");
         show("home", false);
         show("lobby", true);
@@ -1165,6 +1172,14 @@
           status.textContent =
             "Could not copy. Select and copy the room code manually.";
         }
+      };
+      const hintDialog = $("hintDialog");
+      $("hint").onclick = () => hintDialog.showModal();
+      $("cancelHint").onclick = () => hintDialog.close();
+      $("confirmHint").onclick = () => {
+        if (!hintDialog.open) return;
+        hintDialog.close();
+        request("hint");
       };
       const leaveDialog = $("leaveDialog");
       $("leave").onclick = () => leaveDialog.showModal();
