@@ -301,6 +301,12 @@
         text-align: center;
         margin-bottom: 12px;
       }
+      .minuteSteps {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 12px;
+      }
       #clockControls select {
         color: var(--gold);
         background: var(--ink);
@@ -630,6 +636,10 @@
                 </svg>
                 <label>Hour<select id="hour"></select></label>
                 <label>Minute<select id="minute"></select></label>
+                <div class="minuteSteps">
+                  <button type="button" id="minusMinute" aria-label="Subtract one minute">−1 min</button>
+                  <button type="button" id="plusMinute" aria-label="Add one minute">+1 min</button>
+                </div>
               </div>
               <output id="answer"></output>
               <div id="keys"></div>
@@ -817,6 +827,13 @@
       }
       for (let n = 0; n < 60; n++) $("minute").add(new Option(twoDigits(n), n));
       $("hour").onchange = $("minute").onchange = display;
+      function stepMinute(delta) {
+        const minute = $("minute");
+        minute.value = (Number(minute.value) + delta + 60) % 60;
+        display();
+      }
+      $("minusMinute").onclick = () => stepMinute(-1);
+      $("plusMinute").onclick = () => stepMinute(1);
       let drag;
       function turn(event) {
         if (!drag || drag.pointer !== event.pointerId) return;
@@ -896,7 +913,7 @@
             : lock
               ? s.evidence
                 ? clock
-                  ? "Drag the short gold hand for hours and the long ivory hand for minutes, or use the selectors. A wrong time costs 10 seconds."
+                  ? "Drag the short gold hand for hours and the long ivory hand for minutes, or use the selectors and ±1 min buttons. A wrong time costs 10 seconds."
                   : "Enter four characters. A wrong attempt costs 10 seconds."
                 : "Waiting for your partner’s evidence."
               : objects[s.seat].find((o) => o[0] === name)[3];

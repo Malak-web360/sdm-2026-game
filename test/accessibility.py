@@ -69,6 +69,21 @@ def play(host, guest, server):
         activate(solver, f'[data-object="{lock}"]')
         layout(solver)
         if lock == "Clock":
+            minus = solver.get_by_role("button", name="Subtract one minute")
+            plus = solver.get_by_role("button", name="Add one minute")
+            for width in (320, 375):
+                solver.set_viewport_size({"width": width, "height": 760})
+                for control, value in [(minus, 59), (plus, 0)]:
+                    control.click()
+                    expect(solver.locator("#minute")).to_have_value(str(value))
+                    expect(solver.locator("#minuteHand")).to_have_attribute(
+                        "transform", f"rotate({value * 6})"
+                    )
+                    expect(solver.locator("#hour")).to_have_value("12")
+            minus.press("Enter")
+            expect(solver.locator("#minute")).to_have_value("59")
+            solver.click("#clear")
+            expect(solver.locator("#minute")).to_have_value("0")
             answer = solve(lock, clue)
             for selector, value in [("#hour", int(answer[:2]) - 1), ("#minute", int(answer[2:]))]:
                 tab_to(solver, solver.locator(selector))
