@@ -37,6 +37,8 @@ The host searches the library and the partner explores the basement. Use the dia
 
 Use Tab and Shift+Tab to move between controls, Enter to activate buttons and the arrow keys to adjust clock selectors. Escape closes practice. At 60 seconds or less, **Final minute** appears under the timer even with sound off. Screen readers receive the warning, role, lock and shared evidence updates without a countdown announcement every second.
 
+After each wrong attempt, both players see the lock number, round mistake count and ten-second penalty. The message clears when the team advances.
+
 The journal may contain burial dates or compass bearings. The portrait may show a single mark per stone or pairs with a missing mark. The Finder sends the evidence and the Solver reads the rule on their own screen. Replay refreshes the evidence for every lock.
 
 For the mirrored clock, drag the short gold hand for hours and the long ivory hand for minutes, or use the keyboard selectors. Choose **Set time**. **Reset** returns to 12:00. For other locks, use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. Confirm **Reveal hint** to spend fifteen seconds once per puzzle. Cancel or press Escape to decline. The clock keeps running while you decide. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
