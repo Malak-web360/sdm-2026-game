@@ -143,8 +143,27 @@ def play(host, guest, server):
     check_lock(host, guest, 1)
     host.click('[data-object="Journal"]')
     host.click("#share")
+    hints = []
+    guest.on("request", lambda r: hints.append(r.url) if "action=hint" in r.url else None)
+    dialog = guest.get_by_role("dialog", name="Reveal a shared hint?")
+    for key in ("Escape", "Enter"):
+        guest.locator("#hint").press("Enter")
+        expect(dialog).to_contain_text("15 seconds")
+        expect(guest.locator("#cancelHint")).to_be_focused()
+        guest.keyboard.press(key)
+        expect(guest.locator("#hint")).to_be_focused()
+        expect(guest.locator("#time")).to_have_text("10:00")
+        assert not hints
+    host.click("#hint")
     guest.click("#hint")
-    expect(host.locator("#time")).to_have_text("09:45")
+    guest.click("#confirmHint")
+    for page in (host, guest):
+        expect(page.locator("#hintDialog")).not_to_be_visible()
+        expect(page.locator("#hintText")).not_to_be_empty()
+        expect(page.locator("#hint")).to_be_hidden()
+        expect(page.locator("#time")).to_have_text("09:45")
+    assert len(hints) == 1
+    assert host.inner_text("#hintText") == guest.inner_text("#hintText")
     host.locator("#leave").focus()
     for seconds, clock in [(524, "01:01"), (1, "01:00"), (55, "00:05")]:
         print(f"advance {seconds}", file=server.stdin, flush=True)
