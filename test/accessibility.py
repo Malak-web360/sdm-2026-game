@@ -82,7 +82,9 @@ def play(host, guest, server):
             expect(page.locator("#updates")).to_contain_text(clue)
         activate(solver, f'[data-object="{lock}"]')
         layout(solver)
+        delete = solver.locator("#deleteLast")
         if lock == "Clock":
+            expect(delete).to_be_hidden()
             minus = solver.get_by_role("button", name="Subtract one minute")
             plus = solver.get_by_role("button", name="Add one minute")
             for width in (320, 375):
@@ -105,9 +107,18 @@ def play(host, guest, server):
                 for _ in range(value):
                     solver.keyboard.press("ArrowDown")
         else:
-            for char in solve(lock, clue):
+            expect(delete).to_be_disabled()
+            answer = solve(lock, clue)
+            for char in answer:
                 tab_to(solver, solver.locator("#keys").get_by_role("button", name=char, exact=True))
                 solver.keyboard.press("Enter")
+            expect(solver.locator("#submit")).to_be_enabled()
+            activate(solver, "#deleteLast")
+            expect(solver.locator("#answer")).to_have_text(answer[:3] + "_")
+            expect(solver.locator("#submit")).to_be_disabled()
+            tab_to(solver, solver.locator("#keys").get_by_role("button", name=answer[-1], exact=True))
+            solver.keyboard.press("Enter")
+            expect(solver.locator("#answer")).to_have_text(answer)
         activate(solver, "#submit")
 
     for page in (host, guest):

@@ -342,6 +342,12 @@
         gap: 4px;
         margin: 0 8px;
       }
+      #lock .row {
+        flex-wrap: wrap;
+      }
+      #lock .row button {
+        flex: auto;
+      }
       #keys {
         display: flex;
         flex-wrap: wrap;
@@ -665,8 +671,9 @@
               <output id="answer"></output>
               <div id="keys"></div>
               <div class="row">
-                <button id="clear">Clear</button
-                ><button class="primary" id="submit">Try combination</button>
+                <button id="deleteLast" type="button">Delete last</button>
+                <button id="clear">Clear</button>
+                <button class="primary" id="submit">Try combination</button>
               </div>
             </div>
             <p id="feedback" role="status" aria-atomic="true"></p>
@@ -908,6 +915,7 @@
           return;
         }
         $("answer").textContent = answer.padEnd(4, "_");
+        $("deleteLast").disabled = !answer;
         $("submit").disabled = answer.length !== 4;
       }
       function inspect(name) {
@@ -921,6 +929,7 @@
         show("clockControls", clock);
         show("answer", !clock);
         show("keys", !clock);
+        show("deleteLast", !clock);
         $("submit").textContent = clock ? "Set time" : "Try combination";
         $("clear").textContent = clock ? "Reset" : "Clear";
         for (const el of $("scene").children)
@@ -1236,6 +1245,10 @@
         btn.onclick = () => request(btn.dataset.action);
       $("share").onclick = () => request("share", selected);
       $("submit").onclick = () => request("solve", answer);
+      $("deleteLast").onclick = () => {
+        answer = answer.slice(0, -1);
+        display();
+      };
       $("clear").onclick = () => {
         answer = "";
         display();
