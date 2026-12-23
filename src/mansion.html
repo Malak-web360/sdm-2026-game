@@ -657,6 +657,7 @@
         <h2 id="result" tabindex="-1"></h2>
         <h3 id="stars"></h3>
         <p id="stats"></p>
+        <p id="penalties"></p>
         <button class="primary" id="again" data-action="start">
           Play again
         </button>
@@ -1006,10 +1007,13 @@
             " hints" +
             (s.seat ? " · Waiting for host to replay" : "");
           show("again", !s.seat);
+          $("penalties").textContent =
+            `Time lost to mistakes: ${s.misses * 10} seconds · Hints: ${s.hints * 15} seconds`;
           if (fresh) $("result").focus();
           if (fresh) tone(s.phase === "won" ? 660 : 65, 3);
           return;
         }
+        if (fresh) $("penalties").textContent = "";
         $("time").textContent =
           String(Math.floor(s.left / 60)).padStart(2, "0") +
           ":" +

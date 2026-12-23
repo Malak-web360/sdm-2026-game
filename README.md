@@ -43,6 +43,8 @@ The journal may contain burial dates or compass bearings. The portrait may show 
 
 For the mirrored clock, drag the short gold hand for hours and the long ivory hand for minutes, or use the keyboard selectors. Tap **−1 min** or **+1 min** to adjust just the minute. Moving between 59 and 00 keeps the selected hour. Choose **Set time**. **Reset** returns to 12:00. For other locks, use the on-screen keys to enter four characters and **Try combination**. A mistake costs both players ten seconds. Confirm **Reveal hint** to spend fifteen seconds once per puzzle. Cancel or press Escape to decline. The clock keeps running while you decide. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.
 
+After escape or timeout, both players see separate totals for seconds lost to mistakes and hints. Each replay starts with zero penalties.
+
 The bot takes the basement seat and uses the same actions as a human. It waits for shared evidence before attempting a lock. Refresh in the same tab to resume. To switch partners, start a new room. Rooms expire after fifteen minutes without activity and disappear on server restart.
 
 ### Recovering a game
