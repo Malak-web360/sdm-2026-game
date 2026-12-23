@@ -211,6 +211,66 @@ def play(host, guest, server):
         expect(page.locator("#penalties")).to_be_empty()
 
 
+def combined_round(host, guest, server):
+    """Round penalties belong to the team, but sound belongs to each browser."""
+    url = server.stdout.readline().strip()
+    for page in (host, guest):
+        page.goto(url)
+    guest.click("#sound")
+    host.click('[data-action="create"]')
+    expect(host.locator("#code")).to_be_visible()
+    guest.fill("#joinCode", host.inner_text("#code"))
+    guest.click("#joinForm button")
+    host.click("#start")
+    check_lock(host, guest, 1)
+    host.click('[data-object="Journal"]')
+    host.click("#share")
+    expect(guest.locator("#evidence")).to_be_visible()
+    guest.click("#hint")
+    guest.click("#confirmHint")
+    for page in (host, guest):
+        expect(page.locator("#hintText")).not_to_be_empty()
+        expect(page.locator("#time")).to_have_text("09:45")
+
+    guest.click('[data-object="Safe"]')
+    answer = solve("Safe", guest.inner_text("#evidence"))
+    wrong = str((int(answer[0]) + 1) % 10) + answer[1:]
+    for attempt in (wrong, answer):
+        for digit in attempt:
+            guest.locator("#keys").get_by_role("button", name=digit, exact=True).click()
+        guest.click("#submit")
+        if attempt == wrong:
+            for page in (host, guest):
+                expect(page.locator("#feedback")).to_contain_text("10 seconds")
+                expect(page.locator("#time")).to_have_text("09:35")
+
+    check_lock(guest, host, 2)
+    for page in (host, guest):
+        expect(page.locator('#locks [aria-current="step"]')).to_have_text("Lock 2 Current")
+        expect(page.locator("#feedback")).to_be_empty()
+        expect(page.locator("#hintText")).to_be_empty()
+
+    # Sync both seats before timeout so neither expires as an idle player.
+    print("advance 570", file=server.stdin, flush=True)
+    for page in (host, guest):
+        expect(page.locator("#time")).to_have_text("00:05")
+    print("advance 5", file=server.stdin, flush=True)
+    for page in (host, guest):
+        expect(page.locator("#result")).to_have_text("Midnight has struck")
+        expect(page.locator("#stats")).to_contain_text("1 of 4 locks opened")
+        expect(page.locator("#penalties")).to_have_text(
+            "Time lost to mistakes: 10 seconds · Hints: 15 seconds"
+        )
+
+    host.click("#again")
+    check_lock(host, guest, 1)
+    for page, sound in ((host, "false"), (guest, "true")):
+        expect(page.locator('#locks [aria-current="step"]')).to_have_text("Lock 1 Current")
+        expect(page.locator("#time")).to_have_text("10:00")
+        expect(page.locator("#penalties")).to_be_empty()
+        expect(page.locator("#sound")).to_have_attribute("aria-pressed", sound)
+
+
 def run(play_round):
     with Popen(["node", "test/browser-server.mjs"], stdin=PIPE, stdout=PIPE,
                text=True) as server, sync_playwright() as pw:
@@ -351,5 +411,6 @@ def capacity(host, guest, server):
 
 if __name__ == "__main__":
     run(play)
+    run(combined_round)
     run(join_codes)
     run(capacity)
