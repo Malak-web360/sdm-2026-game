@@ -648,7 +648,7 @@
                 ><button class="primary" id="submit">Try combination</button>
               </div>
             </div>
-            <p id="feedback"></p>
+            <p id="feedback" role="status" aria-atomic="true"></p>
           </div>
         </div>
       </section>
@@ -1057,7 +1057,8 @@
         }
         if (!fresh && s.misses > old.misses) {
           tone(87, 1);
-          $("feedback").textContent = "Wrong combination. You lost 10 seconds.";
+          $("feedback").textContent =
+            `Lock ${s.step + 1} · Mistake ${s.misses} this round. You lost 10 seconds. Check the evidence and try again.`;
           answer = "";
           display();
         }

@@ -30,7 +30,7 @@ def solve(lock, evidence):
     raise ValueError(lock)
 
 
-def set_clock(page, answer):
+def set_clock(page, partner, answer):
     dial = page.locator("#dial")
     expect(dial).to_be_visible()
     dial.scroll_into_view_if_needed()
@@ -52,8 +52,14 @@ def set_clock(page, answer):
     expect(hour).to_have_value("12")
     expect(minute).to_have_value("0")
     # Generated mirror clues always have nonzero minutes.
-    page.click("#submit")
-    expect(page.locator("#feedback")).to_contain_text("10 seconds")
+    for count, remaining in enumerate(("09:50", "09:40"), 1):
+        page.click("#submit")
+        for seat in (page, partner):
+            feedback = seat.locator('#feedback[role="status"]')
+            expect(feedback).to_have_text(
+                f"Lock 2 · Mistake {count} this round. You lost 10 seconds. Check the evidence and try again."
+            )
+            expect(seat.locator("#time")).to_have_text(remaining)
     hour.press("Home")
     minute.press("ArrowDown")
     expect(hour.locator("option:checked")).to_have_text("01")
@@ -121,6 +127,8 @@ def play(host, guest, server):
     for number, (source, lock) in enumerate(locks, 1):
         finder, solver = (host, guest) if number % 2 else (guest, host)
         check_lock(finder, solver, number)
+        for seat in (finder, solver):
+            expect(seat.locator("#feedback")).to_be_empty()
         finder.click(f'[data-object="{source}"]')
         expect(solver.locator("#evidence")).to_be_hidden()
         finder.click("#share")
@@ -130,7 +138,7 @@ def play(host, guest, server):
         assert clue == finder.text_content("#evidence")
         solver.click(f'[data-object="{lock}"]')
         if lock == "Clock":
-            set_clock(solver, solve(lock, clue))
+            set_clock(solver, finder, solve(lock, clue))
         else:
             for char in solve(lock, clue):
                 solver.locator("#keys").get_by_role("button", name=char, exact=True).click()
@@ -139,10 +147,13 @@ def play(host, guest, server):
     for page in (host, guest):
         expect(page.locator("#result")).to_have_text("You escaped together")
         expect(page.locator("#stats")).to_contain_text("4 of 4 locks opened")
+    # Start replay outside the first round’s one-second action limit.
+    print("advance 1", file=server.stdin, flush=True)
     host.click("#again")
     check_lock(host, guest, 1)
     host.click('[data-object="Journal"]')
     host.click("#share")
+    expect(guest.locator("#hint")).to_be_visible()
     hints = []
     guest.on("request", lambda r: hints.append(r.url) if "action=hint" in r.url else None)
     dialog = guest.get_by_role("dialog", name="Reveal a shared hint?")
