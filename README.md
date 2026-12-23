@@ -79,4 +79,6 @@ After `npm ci`, install Python Playwright with `python3 -m pip install playwrigh
 
 The two players solve randomized clues through the UI. A controlled server clock makes the timeout repeatable. Both sessions check victory, timeout and replay. On failure inspect the assertion log and screenshots in `browser-results/`. The gameplay job uploads these screenshots for seven days on failed PR runs.
 
+The same gameplay command runs a two-player round with a shared hint, a wrong safe code and a successful retry. It checks both penalty totals at timeout, then verifies that replay resets the timer and lock progress while keeping each browser’s sound setting.
+
 Run `python3 test/accessibility.py` for the two-player keyboard test and 320px and 375px layout checks.
