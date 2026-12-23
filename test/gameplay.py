@@ -315,6 +315,46 @@ def leave_room(page):
     assert not page.evaluate("sessionStorage.manor")
 
 
+def invitation(host, guest, server):
+    url = server.stdout.readline().strip()
+    host.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
+    host.goto(url + "/#old")
+    host.click('[data-action="create"]')
+    expect(host.locator("#code")).to_be_visible()
+    code = host.inner_text("#code")
+    invite = host.get_by_role("button", name="Copy invite link")
+    invite.press("Enter")
+    expect(host.locator("#copyStatus")).to_have_text("Invite link copied.")
+    link = host.evaluate("navigator.clipboard.readText()")
+    assert link == f"{url}/#room={code}"
+
+    host.evaluate("Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true})")
+    invite.click()
+    expect(host.locator("#copyStatus")).to_contain_text("manually")
+    host.evaluate("delete navigator.clipboard")
+    host.click("#copyCode")
+    expect(host.locator("#copyStatus")).to_have_text("Room code copied.")
+    assert host.evaluate("navigator.clipboard.readText()") == code
+
+    guest.goto(url + "/#room=ABCDEFextra")
+    field = guest.locator("#joinCode")
+    expect(field).to_have_value("")
+    field.fill("123456")
+    guest.goto(link)
+    expect(field).to_have_value(code)
+    guest.reload()
+    expect(field).to_have_value(code)
+    assert not guest.evaluate("sessionStorage.manor")
+    guest.click("#joinForm button")
+    expect(guest.locator("#code")).to_have_text(code)
+    seat = guest.evaluate("sessionStorage.manor")
+    other = "AAAAAA" if code != "AAAAAA" else "BBBBBB"
+    guest.goto(url + "/#room=" + other)
+    guest.reload()
+    expect(guest.locator("#code")).to_have_text(code)
+    assert guest.evaluate("sessionStorage.manor") == seat
+
+
 def join_codes(host, guest, server):
     url = server.stdout.readline().strip()
     host.goto(url)
@@ -412,5 +452,6 @@ def capacity(host, guest, server):
 if __name__ == "__main__":
     run(play)
     run(combined_round)
+    run(invitation)
     run(join_codes)
     run(capacity)

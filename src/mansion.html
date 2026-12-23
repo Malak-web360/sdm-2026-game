@@ -562,6 +562,7 @@
             <label>Room code</label>
             <div id="code" tabindex="-1"></div>
             <button id="copyCode" type="button">Copy room code</button>
+            <button id="copyInvite" type="button">Copy invite link</button>
             <p id="copyStatus" role="status"></p>
             <p id="partner"></p>
             <button id="bot" data-action="bot">Add bot</button
@@ -1253,17 +1254,22 @@
         answer = "";
         display();
       };
-      $("copyCode").onclick = async () => {
-        const code = $("code");
+      async function copyRoom(text, success) {
         const status = $("copyStatus");
         status.textContent = "";
         try {
-          await navigator.clipboard.writeText(code.textContent);
-          status.textContent = "Room code copied.";
+          await navigator.clipboard.writeText(text);
+          status.textContent = success;
         } catch {
           status.textContent =
             "Could not copy. Select and copy the room code manually.";
         }
+      }
+      $("copyCode").onclick = () => copyRoom(state.code, "Room code copied.");
+      $("copyInvite").onclick = () => {
+        const link = new URL("/", location.origin);
+        link.hash = "room=" + state.code;
+        return copyRoom(link.href, "Invite link copied.");
       };
       const hintDialog = $("hintDialog");
       $("hint").onclick = () => hintDialog.showModal();
@@ -1343,6 +1349,14 @@
             "Could not read your saved room. Create a new room or join with a room code.";
         }
       }
+      function readInvite() {
+        const match = /^#room=([0-9a-f]{6})$/i.exec(location.hash);
+        if (!match || state) return;
+        joinCode.value = match[1].toUpperCase();
+        joinCode.oninput();
+      }
+      window.addEventListener("hashchange", readInvite);
+      readInvite();
       if (state) {
         recover();
         show("home", false);
