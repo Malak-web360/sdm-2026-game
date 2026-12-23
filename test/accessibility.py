@@ -88,5 +88,40 @@ def play(host, guest, server):
     check_lock(host, guest, 1)
 
 
+def sound_preference(page, private, server):
+    url = server.stdout.readline().strip()
+    page.goto(url)
+    toggle = page.locator("#sound")
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    toggle.press("Enter")
+    expect(toggle).to_have_text("Sound on")
+    page.reload()
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    assert not page.evaluate("Boolean(audio)")
+    page.locator("#practice").press("Enter")
+    page.wait_for_function("audio?.state === 'running'")
+    page.keyboard.press("Escape")
+    toggle.click()
+    assert not page.evaluate("Boolean(audio)")
+    page.reload()
+    expect(toggle).to_have_text("Sound off")
+    page.evaluate("localStorage.manorSound = 'bad'")
+    page.reload()
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+
+    private.add_init_script("""
+        Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Blocked', 'SecurityError'); }
+        })
+    """)
+    private.goto(url)
+    button = private.locator("#sound")
+    button.click()
+    expect(button).to_have_text("Sound on")
+    button.click()
+    expect(button).to_have_text("Sound off")
+
+
 if __name__ == "__main__":
+    run(sound_preference)
     run(play)
