@@ -147,6 +147,9 @@ def play(host, guest, server):
     for page in (host, guest):
         expect(page.locator("#result")).to_have_text("You escaped together")
         expect(page.locator("#stats")).to_contain_text("4 of 4 locks opened")
+        expect(page.locator("#penalties")).to_have_text(
+            "Time lost to mistakes: 20 seconds · Hints: 0 seconds"
+        )
     # Start replay outside the first round’s one-second action limit.
     print("advance 1", file=server.stdin, flush=True)
     host.click("#again")
@@ -196,12 +199,16 @@ def play(host, guest, server):
         expect(page.locator("#result")).to_have_text("Midnight has struck")
         expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#stats")).to_contain_text("0 of 4 locks opened")
+        expect(page.locator("#penalties")).to_have_text(
+            "Time lost to mistakes: 0 seconds · Hints: 15 seconds"
+        )
     host.click("#again")
     check_lock(host, guest, 1)
     for page in (host, guest):
         expect(page.locator("#time")).to_have_text("10:00")
         expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#hintText")).to_be_empty()
+        expect(page.locator("#penalties")).to_be_empty()
 
 
 def run(play_round):
