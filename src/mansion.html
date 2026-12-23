@@ -229,6 +229,25 @@
       h2 {
         font: normal clamp(23px, 3vw, 38px) Georgia;
       }
+      #locks {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+        font: 13px/1.5 system-ui;
+        text-align: center;
+      }
+      #locks li {
+        border-top: 2px solid var(--rule);
+        padding: 5px 0;
+      }
+      #locks [aria-current] {
+        background: var(--gold);
+        color: var(--ink);
+        font-weight: bold;
+      }
       #time {
         font: 26px monospace;
         font-variant-numeric: tabular-nums;
@@ -418,6 +437,7 @@
           font-size: 10px;
           padding: 1px 3px;
         }
+        #locks li { white-space: pre-line; }
         #time {
           font-size: 20px;
         }
@@ -577,6 +597,7 @@
             <span id="minuteWarning" role="status"></span>
           </div>
         </div>
+        <ol id="locks" role="list" aria-label="Lock progress"></ol>
         <div id="guide">
           <strong id="role"></strong> <span id="next"></span>
         </div>
@@ -1024,6 +1045,14 @@
           $("room").textContent = s.seat ? "The Basement" : "The Library";
           $("progress").textContent =
             "Lock " + (s.step + 1) + " / 4 · " + s.code;
+          $("locks").replaceChildren();
+          for (let i = 0; i < 4; i++) {
+            const item = document.createElement("li");
+            const status = i < s.step ? "Open" : i === s.step ? "Current" : "Ahead";
+            item.textContent = `Lock ${i + 1}\n${status}`;
+            if (i === s.step) item.setAttribute("aria-current", "step");
+            $("locks").append(item);
+          }
           $("scene").replaceChildren();
           for (const [name, x, y] of objects[s.seat]) {
             const btn = document.createElement("button");

@@ -35,6 +35,15 @@ def activate(page, selector):
     page.keyboard.press("Enter")
 
 
+def check_tracker(page, number):
+    tracker = page.get_by_role("list", name="Lock progress")
+    states = ["Open"] * (number - 1) + ["Current"] + ["Ahead"] * (4 - number)
+    expect(tracker.get_by_role("listitem")).to_have_text(
+        [f"Lock {i} {state}" for i, state in enumerate(states, 1)]
+    )
+    expect(tracker.locator('[aria-current="step"]')).to_have_text(f"Lock {number} Current")
+
+
 def play(host, guest, server):
     url = server.stdout.readline().strip()
     for page in (host, guest):
@@ -53,6 +62,11 @@ def play(host, guest, server):
     for number, (source, lock) in enumerate(locks, 1):
         finder, solver = (host, guest) if number % 2 else (guest, host)
         check_lock(finder, solver, number)
+        if number == 3:
+            guest.reload()
+            check_lock(finder, solver, number)
+        for page in (host, guest):
+            check_tracker(page, number)
         for page, role in [(finder, "Finder"), (solver, "Solver")]:
             expect(page.locator("#updates")).to_contain_text(f"Lock {number} of 4. {role}")
             expect(page.locator("#time")).to_have_attribute("aria-live", "off")
@@ -101,6 +115,8 @@ def play(host, guest, server):
         layout(page)
     activate(host, "#again")
     check_lock(host, guest, 1)
+    for page in (host, guest):
+        check_tracker(page, 1)
 
 
 def sound_preference(page, private, server):
