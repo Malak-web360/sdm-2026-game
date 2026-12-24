@@ -57,6 +57,8 @@ Keep the original tab open. When a connection drops, the game retries automatica
 
 When a guest confirms leaving the lobby, the server frees their seat immediately for a replacement. If the request cannot reach the server, the usual inactivity timeout applies.
 
+Each lobby seat explains its first role and the swap after the first lock. The host sees whether a human partner or bot is ready before entering the manor.
+
 A partner appears disconnected after 15 seconds without contact. During a round both seats stay reserved. Outside active play a guest inactive for two minutes loses the seat and can rejoin with the room code if it is free. The host seat stays private. Rooms expire after 15 minutes without either player or when the server restarts.
 
 If your saved seat is rejected or the room disappears, the lobby explains what happened once. Create a new room or rejoin an available room with a valid code.
