@@ -946,7 +946,7 @@
               ? s.evidence
                 ? clock
                   ? "Drag the short gold hand for hours and the long ivory hand for minutes, or use the selectors and ±1 min buttons. A wrong time costs 10 seconds."
-                  : "Enter four characters. A wrong attempt costs 10 seconds."
+                  : "Type four characters or tap the keypad. Backspace deletes the last character. A wrong attempt costs 10 seconds."
                 : "Waiting for your partner’s evidence."
               : objects[s.seat].find((o) => o[0] === name)[3];
         $("role").textContent = s.finder ? "Finder · " : "Solver · ";
@@ -1246,6 +1246,24 @@
         btn.onclick = () => request(btn.dataset.action);
       $("share").onclick = () => request("share", selected);
       $("submit").onclick = () => request("solve", answer);
+      document.addEventListener("keydown", (event) => {
+        if (
+          $("play").hidden || $("lock").hidden || $("keys").hidden ||
+          event.defaultPrevented || event.isComposing || event.repeat ||
+          event.altKey || event.ctrlKey || event.metaKey ||
+          event.target.isContentEditable ||
+          event.target.closest("input, textarea, select, dialog") ||
+          document.querySelector("dialog[open]")
+        ) return;
+        const button = event.key === "Backspace"
+          ? $("deleteLast")
+          : Array.from($("keys").children).find(
+              (key) => key.textContent === event.key.toUpperCase(),
+            );
+        if (!button) return;
+        event.preventDefault();
+        button.click();
+      });
       $("deleteLast").onclick = () => {
         answer = answer.slice(0, -1);
         display();
