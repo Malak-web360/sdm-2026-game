@@ -1,4 +1,6 @@
 """Two independent browser sessions follow an invite and correct a keypad typo."""
+import re
+
 from playwright.sync_api import expect
 
 from gameplay import run, solve
@@ -8,6 +10,7 @@ def journey(host, guest, server):
     url = server.stdout.readline().strip()
     host.goto(url)
     host.click('[data-action="create"]')
+    expect(host.locator("#code")).to_have_text(re.compile(r"^[A-F0-9]{6}$"))
     code = host.inner_text("#code")
     host.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
     host.get_by_role("button", name="Copy invite link").click()
