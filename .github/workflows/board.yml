@@ -21,6 +21,16 @@ permissions:
   statuses: read
 
 jobs:
+  main-noop:
+    if: >-
+      github.repository == 'Malak-web360/sdm-2026-game' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'No project transition for a main-branch push.'
   board:
     if: >-
       github.repository == 'Malak-web360/sdm-2026-game' &&
