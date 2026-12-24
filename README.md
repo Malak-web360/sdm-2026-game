@@ -21,6 +21,7 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 
 - `npm test` runs the automated tests.
 - Optional browser test with Python Playwright and Chromium installed: run `python3 test/practice.py` while the development server is running on port 3000.
+- Run `python3 test/invitation_keypad.py` to check two independent browser sessions joining through an invitation and correcting a keypad answer. The test starts its own server.
 - `npm run check` runs ESLint, TypeScript type checking, and the tests.
 
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
