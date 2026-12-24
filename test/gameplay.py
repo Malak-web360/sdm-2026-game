@@ -462,8 +462,26 @@ def capacity(host, guest, server):
     expect(alert).to_be_empty()
 
 
+def lobby_readiness(host, guest, server):
+    url = server.stdout.readline().strip()
+    host.goto(url)
+    guest.goto(url)
+    host.click('[data-action="create"]')
+    expect(host.locator("#seatReady")).to_contain_text("Waiting")
+    host.click("#bot")
+    expect(host.locator("#seatReady")).to_contain_text("Bot ready")
+    expect(host.locator("#start")).to_be_visible()
+    host.click("#bot")
+    expect(host.locator("#seatReady")).to_contain_text("Waiting")
+    guest.fill("#joinCode", host.inner_text("#code"))
+    guest.click("#joinForm button")
+    expect(host.locator("#seatReady")).to_contain_text("Human partner ready")
+    expect(host.locator("#start")).to_be_visible()
+
+
 if __name__ == "__main__":
     run(play)
+    run(lobby_readiness)
     run(combined_round)
     run(invitation)
     run(join_codes)
