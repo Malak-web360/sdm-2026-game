@@ -566,6 +566,8 @@
             <button id="copyInvite" type="button">Copy invite link</button>
             <p id="copyStatus" role="status"></p>
             <p id="partner"></p>
+            <p id="seatGuide"></p>
+            <p id="seatReady" role="status"></p>
             <button id="bot" data-action="bot">Add bot</button
             ><button class="primary" id="start" data-action="start">
               Enter the manor
@@ -1024,6 +1026,16 @@
               : s.full
                 ? "Both players are here. You have the library."
                 : "Share this code with your partner or invite a bot.";
+          $("seatGuide").textContent = s.seat
+            ? "Your first role is Solver in the basement. Wait for the library clue, then open the lock. You become Finder after the first lock."
+            : "Your first role is Finder in the library. Inspect objects and send the clue to the basement. You become Solver after the first lock.";
+          $("seatReady").textContent = s.seat
+            ? "The host starts when both seats are ready."
+            : s.bot
+              ? "Bot ready in the basement. You can enter the manor."
+              : s.full
+                ? "Human partner ready in the basement. You can enter the manor."
+                : "Waiting for a human partner or bot before you can enter the manor.";
           show("bot", !s.seat && (!s.full || s.bot));
           $("bot").textContent = s.bot ? "Remove bot" : "Add bot";
           show("start", !s.seat && s.full);

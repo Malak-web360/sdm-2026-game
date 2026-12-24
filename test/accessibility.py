@@ -52,10 +52,17 @@ def play(host, guest, server):
         layout(page)
     activate(host, '[data-action="create"]')
     expect(host.locator("#code")).to_be_visible()
+    expect(host.locator("#seatGuide")).to_contain_text("first role is Finder")
+    expect(host.locator("#seatGuide")).to_contain_text("become Solver")
+    expect(host.locator("#seatReady")).to_contain_text("Waiting")
     layout(host)
     tab_to(guest, guest.locator("input"))
     guest.keyboard.type(host.inner_text("#code"))
     activate(guest, "form button")
+    expect(guest.locator("#seatGuide")).to_contain_text("first role is Solver")
+    expect(guest.locator("#seatGuide")).to_contain_text("become Finder")
+    expect(host.locator("#seatReady")).to_contain_text("Human partner ready")
+    layout(guest)
     activate(host, "#start")
     locks = [("Journal", "Safe"), ("Safe", "Clock"),
              ("Portrait", "Switches"), ("Door", "Books")]
