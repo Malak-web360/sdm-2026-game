@@ -169,11 +169,13 @@ def play(host, guest, server):
                     ("No-hint bonus missed" if hints else
                      "No-hint bonus earned: +1 star"))
         for page in (host, guest):
-            page.evaluate("([misses, hints]) => render({...state, misses, hints})",
-                          [misses, hints])
-            expect(page.locator("#stars")).to_have_text(
-                "★" * stars + "☆" * (3 - stars) + " · Escape rating")
-            expect(page.locator("#ratingDetails")).to_have_text(expected)
+            actual = page.evaluate("""([misses, hints]) => {
+                render({...state, misses, hints});
+                return [document.querySelector('#stars').textContent,
+                        document.querySelector('#ratingDetails').textContent];
+            }""", [misses, hints])
+            assert actual == ["★" * stars + "☆" * (3 - stars) + " · Escape rating",
+                              expected]
     # Start replay outside the first round’s one-second action limit.
     print("advance 1", file=server.stdin, flush=True)
     host.click("#again")
