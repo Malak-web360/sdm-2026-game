@@ -236,6 +236,16 @@ def combined_round(host, guest, server):
     guest.click("#joinForm button")
     host.click("#start")
     check_lock(host, guest, 1)
+    for page, role in ((host, "Finder"), (guest, "Solver")):
+        help_button = page.get_by_role("button", name="Review controls")
+        help_button.focus()
+        help_button.press("Enter")
+        dialog = page.get_by_role("dialog", name="How to play this role")
+        expect(dialog).to_contain_text(f"You are {role}")
+        expect(dialog).to_contain_text("timer keeps running")
+        page.keyboard.press("Escape")
+        expect(dialog).not_to_be_visible()
+        expect(help_button).to_be_focused()
     host.click('[data-object="Journal"]')
     host.click("#share")
     expect(guest.locator("#evidence")).to_be_visible()
@@ -267,9 +277,12 @@ def combined_round(host, guest, server):
     print("advance 570", file=server.stdin, flush=True)
     for page in (host, guest):
         expect(page.locator("#time")).to_have_text("00:05")
+    guest.click("#help")
+    expect(guest.locator("#helpDialog")).to_be_visible()
     print("advance 5", file=server.stdin, flush=True)
     for page in (host, guest):
         expect(page.locator("#result")).to_have_text("Midnight has struck")
+        expect(page.locator("#helpDialog")).not_to_be_visible()
         expect(page.locator("#stats")).to_contain_text("1 of 4 locks opened")
         expect(page.locator("#penalties")).to_have_text(
             "Time lost to mistakes: 10 seconds · Hints: 15 seconds"

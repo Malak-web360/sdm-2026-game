@@ -587,6 +587,11 @@
         <button id="cancelHint" class="primary" autofocus>Cancel</button>
         <button id="confirmHint">Reveal hint</button>
       </dialog>
+      <dialog id="helpDialog" aria-labelledby="helpTitle" aria-describedby="helpText">
+        <h2 id="helpTitle">How to play this role</h2>
+        <p id="helpText"></p>
+        <button id="closeHelp" autofocus>Back to game</button>
+      </dialog>
       <dialog id="lesson" aria-labelledby="lessonTitle">
         <small>Blackthorn Manor · Practice</small>
         <h2 id="lessonTitle" tabindex="-1"></h2>
@@ -608,6 +613,7 @@
         <ol id="locks" role="list" aria-label="Lock progress"></ol>
         <div id="guide">
           <strong id="role"></strong> <span id="next"></span>
+          <button id="help" type="button" aria-haspopup="dialog">Review controls</button>
         </div>
         <div id="scene"></div>
         <div id="desk">
@@ -997,6 +1003,7 @@
         const fresh =
           old?.step !== s.step || old?.id !== s.id || old?.phase !== s.phase;
         if (hintDialog.open && (fresh || s.hint || !s.evidence)) hintDialog.close();
+        if (helpDialog.open && s.phase !== "playing") helpDialog.close();
         show("hero", s.phase === "lobby");
         show("home", false);
         show("lobby", true);
@@ -1045,6 +1052,9 @@
           if (fresh) tone(s.phase === "won" ? 660 : 65, 3);
           return;
         }
+        $("helpText").textContent = s.finder
+          ? "You are Finder. Select a diamond in the room to inspect an object, then choose Send evidence to share the clue. Your partner opens the lock. The game remains live and the timer keeps running while this help is open."
+          : "You are Solver. Wait for your partner’s evidence, then select the glowing lock. Use the keypad or keyboard to enter four characters, or set the clock with its selectors. Choose Try combination to submit. The game remains live and the timer keeps running while this help is open.";
         if (fresh) $("penalties").textContent = "";
         $("time").textContent =
           String(Math.floor(s.left / 60)).padStart(2, "0") +
@@ -1295,6 +1305,12 @@
         return copyRoom(link.href, "Invite link copied.");
       };
       const hintDialog = $("hintDialog");
+      const helpDialog = $("helpDialog");
+      $("help").onclick = () => helpDialog.showModal();
+      $("closeHelp").onclick = () => helpDialog.close();
+      helpDialog.onclose = () => {
+        if (state?.phase === "playing") $("help").focus();
+      };
       $("hint").onclick = () => hintDialog.showModal();
       $("cancelHint").onclick = () => hintDialog.close();
       $("confirmHint").onclick = () => {

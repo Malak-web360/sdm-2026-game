@@ -39,6 +39,8 @@ The host searches the library and the partner explores the basement. Use the dia
 
 Use Tab and Shift+Tab to move between controls, Enter to activate buttons and the arrow keys to adjust clock selectors. Escape closes practice. At 60 seconds or less, **Final minute** appears under the timer even with sound off. Screen readers receive the warning, role, lock and shared evidence updates without a countdown announcement every second.
 
+During a live round, select **Review controls** for instructions for your current role. The shared timer continues while the help dialog is open. Close it with Escape or **Back to game** to return to the round.
+
 After each wrong attempt, both players see the lock number, round mistake count and ten-second penalty. The message clears when the team advances.
 
 The journal may contain burial dates or compass bearings. The portrait may show a single mark per stone or pairs with a missing mark. The Finder sends the evidence and the Solver reads the rule on their own screen. Replay refreshes the evidence for every lock.
