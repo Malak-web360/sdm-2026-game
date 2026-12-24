@@ -694,6 +694,7 @@
         <small>Blackthorn Manor</small>
         <h2 id="result" tabindex="-1"></h2>
         <h3 id="stars"></h3>
+        <p id="ratingDetails"></p>
         <p id="stats"></p>
         <p id="penalties"></p>
         <button class="primary" id="again" data-action="start">
@@ -1048,7 +1049,14 @@
           $("stars").textContent =
             s.phase === "won"
               ? "★".repeat(stars) + "☆".repeat(3 - stars) + " · Escape rating"
-              : "Try again with fresh clues";
+              : "No escape rating this round";
+          $("ratingDetails").textContent =
+            s.phase === "won"
+              ? "1 star for escaping · " +
+                (s.misses ? "No-mistake bonus missed" : "No-mistake bonus earned: +1 star") +
+                " · " +
+                (s.hints ? "No-hint bonus missed" : "No-hint bonus earned: +1 star")
+              : "Win bonuses are awarded only after an escape.";
           $("stats").textContent =
             s.step +
             " of 4 locks opened · " +
@@ -1068,6 +1076,7 @@
           ? "You are Finder. Select a diamond in the room to inspect an object, then choose Send evidence to share the clue. Your partner opens the lock. The game remains live and the timer keeps running while this help is open."
           : "You are Solver. Wait for your partner’s evidence, then select the glowing lock. Use the keypad or keyboard to enter four characters, or set the clock with its selectors. Choose Try combination to submit. The game remains live and the timer keeps running while this help is open.";
         if (fresh) $("penalties").textContent = "";
+        if (fresh) $("ratingDetails").textContent = "";
         $("time").textContent =
           String(Math.floor(s.left / 60)).padStart(2, "0") +
           ":" +
