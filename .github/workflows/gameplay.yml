@@ -20,6 +20,7 @@ jobs:
       - run: python -m pip install playwright==1.62.0
       - run: python -m playwright install --with-deps chromium
       - run: python test/gameplay.py
+      - run: python test/invitation_keypad.py
       - run: python test/accessibility.py
       - name: Verify session recovery
         run: python test/recovery.py
