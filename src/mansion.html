@@ -207,6 +207,7 @@
           0 0 0 5px #ffd68d29,
           0 0 24px #f4a73980;
       }
+      .spot i { font-style: normal; }
       .spot span {
         position: absolute;
         top: 118%;
@@ -1070,8 +1071,12 @@
             btn.dataset.object = name;
             btn.style.setProperty("--x", x + "%");
             btn.style.setProperty("--y", y + "%");
-            btn.innerHTML = "◇<span>" + name + "</span>";
+            btn.innerHTML = '<i aria-hidden="true">◇</i><span>' + name + "</span>";
             btn.onclick = () => {
+              if (s.finder) {
+                btn.querySelector("i").textContent = "✓";
+                btn.setAttribute("aria-description", "Inspected");
+              }
               tone(180);
               inspect(name);
             };

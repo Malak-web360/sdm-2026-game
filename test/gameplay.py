@@ -129,7 +129,18 @@ def play(host, guest, server):
         check_lock(finder, solver, number)
         for seat in (finder, solver):
             expect(seat.locator("#feedback")).to_be_empty()
-        finder.click(f'[data-object="{source}"]')
+            expect(seat.locator(".spot[aria-description]")).to_have_count(0)
+        target = finder.locator(f'[data-object="{source}"]')
+        other = finder.locator(f'.spot:not([data-object="{source}"])').first
+        other.click()
+        expect(other).to_have_accessible_description("Inspected")
+        expect(other.locator("i")).to_have_text("✓")
+        expect(target.locator("i")).to_have_text("◇")
+        target.click()
+        other.click()
+        expect(target).to_have_accessible_description("Inspected")
+        expect(finder.locator("#share")).to_be_hidden()
+        target.click()
         expect(solver.locator("#evidence")).to_be_hidden()
         finder.click("#share")
         for page in (finder, solver):
@@ -154,6 +165,8 @@ def play(host, guest, server):
     print("advance 1", file=server.stdin, flush=True)
     host.click("#again")
     check_lock(host, guest, 1)
+    for seat in (host, guest):
+        expect(seat.locator(".spot[aria-description]")).to_have_count(0)
     host.click('[data-object="Journal"]')
     host.click("#share")
     expect(guest.locator("#hint")).to_be_visible()

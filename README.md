@@ -35,7 +35,7 @@ Choose **Create room**. If the server has reached its 500-room limit, you can st
 
 Below the timer, the four numbered locks show which are open, which is current and which are still ahead. Reloading restores the same progress.
 
-The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
+The host searches the library and the partner explores the basement. Use the diamond markers to examine objects. A check mark shows the Finder which objects they have inspected. Select them again to revisit them. Marks reset on each new lock, replay or reload. One player follows a riddle to uncover evidence, then presses **Send evidence**. The other player combines that evidence with the instructions on their lock. You can discuss clues by voice or play without a microphone.
 
 Use Tab and Shift+Tab to move between controls, Enter to activate buttons and the arrow keys to adjust clock selectors. Escape closes practice. At 60 seconds or less, **Final minute** appears under the timer even with sound off. Screen readers receive the warning, role, lock and shared evidence updates without a countdown announcement every second.
 
