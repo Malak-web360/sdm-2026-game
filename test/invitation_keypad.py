@@ -12,6 +12,9 @@ def journey(host, guest, server):
     host.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
     host.get_by_role("button", name="Copy invite link").click()
     expect(host.locator("#copyStatus")).to_have_text("Invite link copied.")
+    host.wait_for_function(
+        "expected => navigator.clipboard.readText().then(text => text === expected)",
+        arg=f"{url}/#room={code}")
     invite = host.evaluate("navigator.clipboard.readText()")
     assert invite == f"{url}/#room={code}", (invite, url, code)
 
