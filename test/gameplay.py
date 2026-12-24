@@ -161,6 +161,19 @@ def play(host, guest, server):
         expect(page.locator("#penalties")).to_have_text(
             "Time lost to mistakes: 20 seconds · Hints: 0 seconds"
         )
+    for misses, hints, stars in ((0, 0, 3), (1, 0, 2),
+                                  (0, 1, 2), (1, 1, 1)):
+        expected = ("1 star for escaping · " +
+                    ("No-mistake bonus missed" if misses else
+                     "No-mistake bonus earned: +1 star") + " · " +
+                    ("No-hint bonus missed" if hints else
+                     "No-hint bonus earned: +1 star"))
+        for page in (host, guest):
+            page.evaluate("([misses, hints]) => render({...state, misses, hints})",
+                          [misses, hints])
+            expect(page.locator("#stars")).to_have_text(
+                "★" * stars + "☆" * (3 - stars) + " · Escape rating")
+            expect(page.locator("#ratingDetails")).to_have_text(expected)
     # Start replay outside the first round’s one-second action limit.
     print("advance 1", file=server.stdin, flush=True)
     host.click("#again")
@@ -210,6 +223,9 @@ def play(host, guest, server):
     print("timeout", file=server.stdin, flush=True)
     for page in (host, guest):
         expect(page.locator("#result")).to_have_text("Midnight has struck")
+        expect(page.locator("#stars")).to_have_text("No escape rating this round")
+        expect(page.locator("#ratingDetails")).to_have_text(
+            "Win bonuses are awarded only after an escape.")
         expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#stats")).to_contain_text("0 of 4 locks opened")
         expect(page.locator("#penalties")).to_have_text(
@@ -222,6 +238,7 @@ def play(host, guest, server):
         expect(page.locator("#minuteWarning")).to_be_empty()
         expect(page.locator("#hintText")).to_be_empty()
         expect(page.locator("#penalties")).to_be_empty()
+        expect(page.locator("#ratingDetails")).to_be_empty()
 
 
 def combined_round(host, guest, server):
