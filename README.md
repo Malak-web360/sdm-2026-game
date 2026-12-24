@@ -21,9 +21,12 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 
 - `npm test` runs the automated tests.
 - Optional browser test with Python Playwright and Chromium installed: run `python3 test/practice.py` while the development server is running on port 3000.
+- Run `python3 test/invitation_keypad.py` to check two independent browser sessions joining through an invitation and correcting a keypad answer. The test starts its own server.
 - `npm run check` runs ESLint, TypeScript type checking, and the tests.
 
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
+
+Before submitting, run `node --use-env-proxy scripts/release-check.ts` with Node 24 and an authenticated GitHub CLI. It waits up to 90 seconds for the public page and `/health` to answer while Render wakes, then downloads and runs the professor's current evaluator. The proxy flag supports environments that require an HTTP proxy. The command prints each check that has not earned full points and exits with an error until all automatic checks pass. This does not replace the instructor's game-quality review.
 
 ## How to play The Last 10 Minutes
 
