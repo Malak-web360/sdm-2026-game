@@ -36,16 +36,7 @@ export function advance(event, api) {
       pr.headRefOid !== run.head_sha
     )
       return;
-    for (const [name, workflow] of Object.entries(checks)) {
-      const jobs = pr.statusCheckRollup.filter((j) => j.name === name);
-      if (
-        jobs.length !== 1 ||
-        jobs[0].workflowName !== workflow ||
-        jobs[0].status !== "COMPLETED" ||
-        jobs[0].conclusion !== "SUCCESS"
-      )
-        return;
-    }
+    if (!checksPassed(pr.statusCheckRollup)) return;
     number = pr.headRefName.match(/^[a-z]+\/(\d+)-/)?.[1];
     const links = [...pr.body.matchAll(/^Closes #(\d+) *\r?$/gm)];
     if (links.length !== 1 || links[0][1] !== number) return;
@@ -66,6 +57,18 @@ export function advance(event, api) {
     return api.move(item.id, "745d755a");
   if (event.inputs.transition === "start" && status === "745d755a")
     return api.move(item.id, "47fc9ee4");
+}
+
+export function checksPassed(rollup) {
+  return Object.entries(checks).every(([name, workflow]) => {
+    const jobs = rollup.filter((job) => job.name === name);
+    return jobs.length > 0 && jobs.every(
+      (job) =>
+        job.workflowName === workflow &&
+        job.status === "COMPLETED" &&
+        job.conclusion === "SUCCESS",
+    );
+  });
 }
 
 function gh(...args) {
