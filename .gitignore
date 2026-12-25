@@ -6,4 +6,5 @@ dist/
 .env.*
 !.env.example
 browser-results/
+reports/
 __pycache__/
