@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const gameUrl = "https://sdm-2026-game.onrender.com/";
-const repository = "Malak-web360/sdm-2026-game";
+export const gameUrl = "https://sdm-2026-game.onrender.com/";
+export const repository = "Malak-web360/sdm-2026-game";
 
 export async function waitForLive(
   url: string,
