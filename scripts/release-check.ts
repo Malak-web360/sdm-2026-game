@@ -47,14 +47,23 @@ export async function deploymentStatus(url: string, mainCommit: string) {
   return { message: `Deployment is behind main: live ${commit}, main ${mainCommit}`, lagging: true };
 }
 
-function evaluate() {
-  const directory = mkdtempSync(join(tmpdir(), "sdm-evaluate-"));
+export function evaluate({
+  fetchSource = () => execFileSync(
+    "gh",
+    ["api", "repos/ferenc-munde/sdm2026-unique-assignments/contents/evaluate.mjs", "-H", "Accept: application/vnd.github.raw+json"],
+    { encoding: "utf8" },
+  ),
+  temporaryRoot = tmpdir(),
+} = {}) {
+  const directory = mkdtempSync(join(temporaryRoot, "sdm-evaluate-"));
   try {
-    const source = execFileSync(
-      "gh",
-      ["api", "repos/ferenc-munde/sdm2026-unique-assignments/contents/evaluate.mjs", "-H", "Accept: application/vnd.github.raw+json"],
-      { encoding: "utf8" },
-    );
+    let source: string;
+    try {
+      source = fetchSource();
+    } catch (error) {
+      const cause = error instanceof Error ? error.message.split("\n")[0] : String(error);
+      throw new Error(`Could not download the official evaluator: ${cause}`, { cause: error });
+    }
     const file = join(directory, "evaluate.mjs");
     writeFileSync(file, source);
     const output = execFileSync(
