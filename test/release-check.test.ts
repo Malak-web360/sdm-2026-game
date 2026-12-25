@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { waitForLive } from "../scripts/release-check.ts";
+import { deploymentStatus, waitForLive } from "../scripts/release-check.ts";
 
 test("release check waits for a delayed public page and health endpoint", async (t) => {
   let attempts = 0;
@@ -36,4 +36,32 @@ test("release check fails within the startup window for an unhealthy service", a
     }),
     /did not become ready.*HTTP 503/,
   );
+});
+
+test("release check distinguishes a matching, lagging and unknown deployed commit", async (t) => {
+  const main = "a".repeat(40);
+  let commit: unknown = main.toUpperCase();
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ ok: true, commit }));
+  }).listen(0, "127.0.0.1");
+  t.after(() => server.close());
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = `http://127.0.0.1:${address.port}/`;
+  assert.deepEqual(await deploymentStatus(url, main), {
+    message: `Deployment commit matches main: ${main}`,
+    lagging: false,
+  });
+  commit = "b".repeat(40);
+  assert.deepEqual(await deploymentStatus(url, main), {
+    message: `Deployment is behind main: live ${commit}, main ${main}`,
+    lagging: true,
+  });
+  commit = undefined;
+  assert.deepEqual(await deploymentStatus(url, main), {
+    message: "Deployment commit: unknown (/health has no valid commit).",
+    lagging: false,
+  });
 });
