@@ -31,7 +31,7 @@ Open <http://localhost:3000>. Set the `PORT` environment variable to use a diffe
 The development entry point and HTTP server are in `src/`. Tests are in `test/`.
 See [Two-seat game state flow](docs/game-state.md) for how actions, clues and seat-specific views move through the server.
 
-Before submitting, run `node --use-env-proxy scripts/release-check.ts` with Node 24 and an authenticated GitHub CLI. It waits up to 90 seconds for the public page and `/health` to answer while Render wakes, compares a valid deployed commit with current `main`, then downloads and runs the professor's current evaluator. A missing deployment commit is reported as unknown; a known older commit fails the check. The proxy flag supports environments that require an HTTP proxy. The command prints each check that has not earned full points and exits with an error until all automatic checks pass. This does not replace the instructor's game-quality review.
+Before submitting, run `node --use-env-proxy scripts/release-check.ts` with Node 24 and an authenticated GitHub CLI. It waits up to 90 seconds for the public page and `/health` to answer while Render wakes, compares a valid deployed commit with current `main`, then downloads and runs the professor's current evaluator with a 120-second subprocess timeout. A missing deployment commit is reported as unknown; a known older commit fails the check. The proxy flag supports environments that require an HTTP proxy. The command prints each check that has not earned full points and exits with an error until all automatic checks pass. This does not replace the instructor's game-quality review.
 
 ## How to play The Last 10 Minutes
 

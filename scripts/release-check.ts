@@ -54,6 +54,8 @@ export function evaluate({
     { encoding: "utf8" },
   ),
   temporaryRoot = tmpdir(),
+  runEvaluator = (command: string, args: string[], options: { encoding: "utf8"; maxBuffer: number; timeout: number }) =>
+    execFileSync(command, args, options),
 } = {}) {
   const directory = mkdtempSync(join(temporaryRoot, "sdm-evaluate-"));
   try {
@@ -66,11 +68,18 @@ export function evaluate({
     }
     const file = join(directory, "evaluate.mjs");
     writeFileSync(file, source);
-    const output = execFileSync(
-      process.execPath,
-      ["--use-env-proxy", file, "--repo", repository, "--url", gameUrl, "--json"],
-      { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
-    );
+    let output: string;
+    try {
+      output = runEvaluator(
+        process.execPath,
+        ["--use-env-proxy", file, "--repo", repository, "--url", gameUrl, "--json"],
+        { encoding: "utf8", maxBuffer: 8 * 1024 * 1024, timeout: 120_000 },
+      );
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ETIMEDOUT")
+        throw new Error("Official evaluator exceeded 120 seconds and was stopped.", { cause: error });
+      throw error;
+    }
     return JSON.parse(output)[0].report as {
       total: number;
       max: number;
