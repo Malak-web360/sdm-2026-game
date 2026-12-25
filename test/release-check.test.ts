@@ -2,7 +2,24 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { deploymentStatus, waitForLive } from "../scripts/release-check.ts";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { deploymentStatus, evaluate, waitForLive } from "../scripts/release-check.ts";
+
+test("release check reports evaluator download failures and removes temporary files", (t) => {
+  const temporaryRoot = mkdtempSync(join(tmpdir(), "sdm-download-test-"));
+  t.after(() => rmSync(temporaryRoot, { recursive: true, force: true }));
+  assert.throws(
+    () => evaluate({
+      fetchSource: () => { throw new Error("GitHub is unavailable\n    at download"); },
+      temporaryRoot,
+    }),
+    (error: unknown) => error instanceof Error &&
+      error.message === "Could not download the official evaluator: GitHub is unavailable",
+  );
+  assert.deepEqual(readdirSync(temporaryRoot), []);
+});
 
 test("release check waits for a delayed public page and health endpoint", async (t) => {
   let attempts = 0;
