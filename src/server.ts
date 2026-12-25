@@ -6,7 +6,13 @@ import { mansion } from "./mansion.ts";
 const homePage = readFileSync(new URL("./mansion.html", import.meta.url));
 
 const art = readFileSync(new URL("./rooms.png", import.meta.url));
-export function createAppServer(clock = () => Date.now()) {
+export function createAppServer(
+  clock = () => Date.now(),
+  deploymentCommit = process.env.RENDER_GIT_COMMIT,
+) {
+  const commit = /^[a-f0-9]{40}$/i.test(deploymentCommit ?? "")
+    ? deploymentCommit!.toLowerCase()
+    : undefined;
   const server = createServer((request, response) => {
     if (request.method === "GET" && request.url === "/rooms.png") {
       response.writeHead(200, { "Content-Type": "image/png" });
@@ -18,7 +24,7 @@ export function createAppServer(clock = () => Date.now()) {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
       });
-      response.end(JSON.stringify({ ok: true }));
+      response.end(JSON.stringify({ ok: true, ...(commit ? { commit } : {}) }));
       return;
     }
 

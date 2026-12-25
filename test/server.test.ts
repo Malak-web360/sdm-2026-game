@@ -25,7 +25,7 @@ test("the development server serves the browser entry page", async (context) => 
 });
 
 test("health distinguishes a live server from unknown routes", async (context) => {
-  const server = createAppServer().listen(0, "127.0.0.1");
+  const server = createAppServer(() => 0, "invalid").listen(0, "127.0.0.1");
   context.after(() => {
     server.close();
   });
@@ -37,4 +37,18 @@ test("health distinguishes a live server from unknown routes", async (context) =
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true });
   assert.equal((await fetch(base + "/unknown")).status, 404);
+});
+
+test("health identifies a valid deployment commit only", async (context) => {
+  const commit = "A".repeat(40);
+  const server = createAppServer(() => 0, commit).listen(0, "127.0.0.1");
+  context.after(() => server.close());
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const response = await fetch(`http://127.0.0.1:${address.port}/health`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^application\/json/);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await response.json(), { ok: true, commit: commit.toLowerCase() });
 });
