@@ -55,6 +55,28 @@ test("release check fails within the startup window for an unhealthy service", a
   );
 });
 
+for (const [initialPage, initialHealth] of [[200, 503], [503, 200]] as const) {
+  test(`release check waits when page is ${initialPage} and health is ${initialHealth}`, async (t) => {
+    let pageStatus: number = initialPage;
+    let healthStatus: number = initialHealth;
+    const server = createServer((request, response) => {
+      response.writeHead(request.url === "/health" ? healthStatus : pageStatus).end();
+    }).listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/`;
+    await assert.rejects(
+      waitForLive(url, { timeoutMs: 60, retryMs: 5 }),
+      new RegExp(`page HTTP ${initialPage}, /health HTTP ${initialHealth}`),
+    );
+    pageStatus = 200;
+    healthStatus = 200;
+    await waitForLive(url, { timeoutMs: 1000, retryMs: 5 });
+  });
+}
+
 test("release check distinguishes a matching, lagging and unknown deployed commit", async (t) => {
   const main = "a".repeat(40);
   let commit: unknown = main.toUpperCase();
