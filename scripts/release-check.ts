@@ -32,6 +32,21 @@ export async function waitForLive(
   throw new Error(`The public game did not become ready within ${timeoutMs} ms: ${last}`);
 }
 
+export async function deploymentStatus(url: string, mainCommit: string) {
+  const response = await fetch(new URL("/health", url), {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.status !== 200) throw new Error(`/health returned HTTP ${response.status}`);
+  const data = (await response.json()) as { commit?: unknown };
+  const commit = typeof data.commit === "string" && /^[a-f0-9]{40}$/i.test(data.commit)
+    ? data.commit.toLowerCase()
+    : undefined;
+  if (!commit) return { message: "Deployment commit: unknown (/health has no valid commit).", lagging: false };
+  if (commit === mainCommit.toLowerCase())
+    return { message: `Deployment commit matches main: ${commit}`, lagging: false };
+  return { message: `Deployment is behind main: live ${commit}, main ${mainCommit}`, lagging: true };
+}
+
 function evaluate() {
   const directory = mkdtempSync(join(tmpdir(), "sdm-evaluate-"));
   try {
@@ -61,6 +76,14 @@ if (import.meta.main) {
   try {
     await waitForLive(gameUrl);
     console.log("Public page and /health returned HTTP 200.");
+    const mainCommit = execFileSync(
+      "gh",
+      ["api", `repos/${repository}/commits/main`, "--jq", ".sha"],
+      { encoding: "utf8" },
+    ).trim();
+    const deployment = await deploymentStatus(gameUrl, mainCommit);
+    console.log(deployment.message);
+    if (deployment.lagging) process.exitCode = 1;
     const report = evaluate();
     console.log(`Automatic checks: ${report.total}/${report.max}`);
     for (const check of report.checks.filter((item) => item.got < item.max))
