@@ -46,6 +46,8 @@ During a live round, select **Review controls** for instructions for your curren
 
 After each wrong attempt, both players see the lock number, round mistake count and ten-second penalty. The message clears when the team advances.
 
+On the results screen, either player can select **Copy result** to share the outcome, opened locks and rating. If clipboard access is blocked, the summary appears selected for manual copying. It never includes the room code or private clues.
+
 The journal may contain burial dates or compass bearings. The portrait may show a single mark per stone or pairs with a missing mark. The Finder sends the evidence and the Solver reads the rule on their own screen. Replay refreshes the evidence for every lock.
 
 For the mirrored clock, drag the short gold hand for hours and the long ivory hand for minutes, or use the keyboard selectors. Tap **−1 min** or **+1 min** to adjust just the minute. Moving between 59 and 00 keeps the selected hour. Choose **Set time**. **Reset** returns to 12:00. For other locks, type four characters in either case or tap the keypad. Backspace removes one character. Select **Try combination** to submit. Use **Delete last** to undo one character or **Clear** to start over. Only a submitted mistake costs both players ten seconds. Confirm **Reveal hint** to spend fifteen seconds once per puzzle. Cancel or press Escape to decline. The clock keeps running while you decide. Each lock reverses your roles. Open all four before the ten-minute clock expires, or both players lose. The host can replay with new clues. Sound is optional.

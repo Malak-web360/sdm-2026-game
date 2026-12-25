@@ -119,7 +119,8 @@ def play(host, guest, server):
         page.goto(url)
     host.click('[data-action="create"]')
     expect(host.locator("#code")).to_be_visible()
-    guest.fill("input", copy_room_code(host, url))
+    code = copy_room_code(host, url)
+    guest.fill("input", code)
     guest.click("form button")
     host.click("#start")
     locks = [("Journal", "Safe"), ("Safe", "Clock"),
@@ -161,6 +162,25 @@ def play(host, guest, server):
         expect(page.locator("#penalties")).to_have_text(
             "Time lost to mistakes: 20 seconds · Hints: 0 seconds"
         )
+    summaries = []
+    for page in (host, guest):
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=url)
+        page.click("#copyResult")
+        expect(page.locator("#resultCopyStatus")).to_have_text("Result copied.")
+        summary = page.evaluate("navigator.clipboard.readText()")
+        assert "You escaped together" in summary
+        assert "Escape rating" in summary
+        assert "4 of 4 locks opened" in summary
+        assert code not in summary and clue not in summary
+        summaries.append(summary)
+    assert summaries[0] == summaries[1]
+    guest.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: () => Promise.reject(new Error('Denied'))}})")
+    guest.click("#copyResult")
+    expect(guest.locator("#resultCopyStatus")).to_contain_text("Could not copy")
+    expect(guest.locator("#resultSummary")).to_be_visible()
+    assert guest.locator("#resultSummary").evaluate(
+        "el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+    guest.evaluate("delete navigator.clipboard")
     for misses, hints, stars in ((0, 0, 3), (1, 0, 2),
                                   (0, 1, 2), (1, 1, 1)):
         expected = ("1 star for escaping · " +
@@ -182,6 +202,9 @@ def play(host, guest, server):
     check_lock(host, guest, 1)
     for seat in (host, guest):
         expect(seat.locator(".spot[aria-description]")).to_have_count(0)
+        expect(seat.locator("#resultCopyStatus")).to_be_empty()
+        expect(seat.locator("#resultSummary")).to_be_hidden()
+        expect(seat.locator("#resultSummary")).to_have_value("")
     host.click('[data-object="Journal"]')
     host.click("#share")
     expect(guest.locator("#hint")).to_be_visible()
@@ -233,6 +256,13 @@ def play(host, guest, server):
         expect(page.locator("#penalties")).to_have_text(
             "Time lost to mistakes: 0 seconds · Hints: 15 seconds"
         )
+        page.click("#copyResult")
+        expect(page.locator("#resultCopyStatus")).to_have_text("Result copied.")
+        summary = page.evaluate("navigator.clipboard.readText()")
+        assert "Midnight has struck" in summary
+        assert "0 of 4 locks opened" in summary
+        assert "Escape rating" not in summary and "bonus" not in summary
+        assert code not in summary
     host.click("#again")
     check_lock(host, guest, 1)
     for page in (host, guest):
@@ -241,6 +271,8 @@ def play(host, guest, server):
         expect(page.locator("#hintText")).to_be_empty()
         expect(page.locator("#penalties")).to_be_empty()
         expect(page.locator("#ratingDetails")).to_be_empty()
+        expect(page.locator("#resultCopyStatus")).to_be_empty()
+        expect(page.locator("#resultSummary")).to_have_value("")
 
 
 def combined_round(host, guest, server):

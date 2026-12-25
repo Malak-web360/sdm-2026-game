@@ -393,6 +393,16 @@
         font-size: clamp(35px, 6vw, 75px);
         margin-top: 20px;
       }
+      #resultSummary {
+        display: block;
+        width: min(100%, 40rem);
+        min-height: 9rem;
+        margin: 12px auto;
+        padding: 12px;
+        color: inherit;
+        background: #12171c;
+        border: 1px solid var(--rule);
+      }
       @media (max-width: 680px) {
         header {
           height: 64px;
@@ -697,6 +707,9 @@
         <p id="ratingDetails"></p>
         <p id="stats"></p>
         <p id="penalties"></p>
+        <button id="copyResult" type="button">Copy result</button>
+        <p id="resultCopyStatus" role="status"></p>
+        <textarea id="resultSummary" aria-label="Result summary" readonly hidden></textarea>
         <button class="primary" id="again" data-action="start">
           Play again
         </button>
@@ -1068,6 +1081,17 @@
           show("again", !s.seat);
           $("penalties").textContent =
             `Time lost to mistakes: ${s.misses * 10} seconds · Hints: ${s.hints * 15} seconds`;
+          if (fresh) {
+            $("resultCopyStatus").textContent = "";
+            show("resultSummary", false);
+            $("resultSummary").value = [
+              "The Last 10 Minutes",
+              $("result").textContent,
+              `${s.step} of 4 locks opened · ${s.misses} mistakes · ${s.hints} hints`,
+              ...(s.phase === "won" ? [$("stars").textContent, $("ratingDetails").textContent] : []),
+              $("penalties").textContent,
+            ].join("\n");
+          }
           if (fresh) $("result").focus();
           if (fresh) tone(s.phase === "won" ? 660 : 65, 3);
           return;
@@ -1077,6 +1101,11 @@
           : "You are Solver. Wait for your partner’s evidence, then select the glowing lock. Use the keypad or keyboard to enter four characters, or set the clock with its selectors. Choose Try combination to submit. The game remains live and the timer keeps running while this help is open.";
         if (fresh) $("penalties").textContent = "";
         if (fresh) $("ratingDetails").textContent = "";
+        if (fresh) {
+          $("resultCopyStatus").textContent = "";
+          $("resultSummary").value = "";
+          show("resultSummary", false);
+        }
         $("time").textContent =
           String(Math.floor(s.left / 60)).padStart(2, "0") +
           ":" +
@@ -1324,6 +1353,20 @@
         const link = new URL("/", location.origin);
         link.hash = "room=" + state.code;
         return copyRoom(link.href, "Invite link copied.");
+      };
+      $("copyResult").onclick = async () => {
+        const status = $("resultCopyStatus");
+        status.textContent = "";
+        try {
+          await navigator.clipboard.writeText($("resultSummary").value);
+          show("resultSummary", false);
+          status.textContent = "Result copied.";
+        } catch {
+          show("resultSummary", true);
+          $("resultSummary").focus();
+          $("resultSummary").select();
+          status.textContent = "Could not copy. Select the summary below to copy it manually.";
+        }
       };
       const hintDialog = $("hintDialog");
       const helpDialog = $("helpDialog");
