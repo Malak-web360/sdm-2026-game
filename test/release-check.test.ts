@@ -21,6 +21,25 @@ test("release check reports evaluator download failures and removes temporary fi
   assert.deepEqual(readdirSync(temporaryRoot), []);
 });
 
+test("release check stops a timed-out evaluator and removes its downloaded file", (t) => {
+  const temporaryRoot = mkdtempSync(join(tmpdir(), "sdm-timeout-test-"));
+  t.after(() => rmSync(temporaryRoot, { recursive: true, force: true }));
+  let configuredTimeout = 0;
+  assert.throws(
+    () => evaluate({
+      fetchSource: () => "evaluator source",
+      temporaryRoot,
+      runEvaluator: (_command, _args, options) => {
+        configuredTimeout = options.timeout;
+        throw Object.assign(new Error("subprocess timed out"), { code: "ETIMEDOUT" });
+      },
+    }),
+    /Official evaluator exceeded 120 seconds and was stopped/,
+  );
+  assert.equal(configuredTimeout, 120_000);
+  assert.deepEqual(readdirSync(temporaryRoot), []);
+});
+
 test("release check waits for a delayed public page and health endpoint", async (t) => {
   let attempts = 0;
   const server = createServer((request, response) => {
