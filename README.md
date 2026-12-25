@@ -2,6 +2,8 @@
 
 [Play The Last 10 Minutes](https://sdm-2026-game.onrender.com/) · [Check server health](https://sdm-2026-game.onrender.com/health)
 
+See the [final submission checklist](docs/submission.md) before emailing the instructor.
+
 The free Render server sleeps when idle. The first visit can take 50 seconds or longer. Rooms are stored in memory, so create a new room if the server restarts.
 
 After Render wakes, `GET /health` includes its deployed Git commit when Render provides `RENDER_GIT_COMMIT`. Compare that value with `git rev-parse origin/main` after fetching main to confirm the public game is current. If the commit field is absent, the deployment revision is not available from the runtime.
