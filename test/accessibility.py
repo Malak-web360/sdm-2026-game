@@ -4,7 +4,7 @@ from gameplay import check_lock, run, solve
 
 
 def layout(page):
-    for width, height in ((320, 760), (375, 760), (768, 1024), (1024, 768)):
+    for width, height in ((320, 760), (375, 760), (768, 1024), (820, 1180), (1024, 768)):
         page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         problems = page.locator("button:visible, input:visible, select:visible, .spot span:visible").evaluate_all("""
