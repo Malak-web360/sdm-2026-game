@@ -32,3 +32,52 @@ test("board ignores a main push before touching project data", () => {
     head_repository: { full_name: "Malak-web360/sdm-2026-game" },
   } }, api), undefined);
 });
+
+test("board ignores successful issue validation before touching project data", () => {
+  const api = new Proxy({}, { get: () => { throw Error("unexpected API access"); } });
+  assert.equal(advance({ workflow_run: {
+    event: "issues",
+    conclusion: "success",
+    head_repository: { full_name: "Malak-web360/sdm-2026-game" },
+    pull_requests: [],
+  } }, api), undefined);
+});
+
+test("board moves a reviewed PR with six green checks from In progress to QA", () => {
+  const sha = "a".repeat(40);
+  const pr = {
+    number: 164,
+    state: "OPEN",
+    isDraft: false,
+    isCrossRepository: false,
+    baseRefName: "main",
+    headRefName: "fix/164-neutral-board-runs",
+    headRefOid: sha,
+    statusCheckRollup: complete,
+    body: "Closes #164\n\n## Verification\n1. Simulated issue event left the board untouched.\n2. Simulated PR event moved the issue to QA.",
+  };
+  const issue = {
+    state: "open",
+    labels: [{ name: "team:devops" }],
+    body: "## Goal\nKeep board events accurate.\n\n## Done when\n- [ ] Issue events leave the board untouched.\n- [ ] Green PR events move the issue to QA.",
+  };
+  const api = {
+    pr: (number) => { assert.equal(number, 164); return pr; },
+    issue: (number) => { assert.equal(number, "164"); return issue; },
+    item: (number, pull, head) => {
+      assert.deepEqual([number, pull, head], ["164", 164, sha]);
+      return { id: "item", fieldValueByName: { optionId: "47fc9ee4" } };
+    },
+    move: (id, option) => {
+      assert.deepEqual([id, option], ["item", "31c9dfa2"]);
+      return true;
+    },
+  };
+  assert.equal(advance({ workflow_run: {
+    event: "pull_request",
+    conclusion: "success",
+    head_repository: { full_name: "Malak-web360/sdm-2026-game" },
+    head_sha: sha,
+    pull_requests: [{ number: 164 }],
+  } }, api), true);
+});
