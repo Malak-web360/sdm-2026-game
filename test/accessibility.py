@@ -4,8 +4,8 @@ from gameplay import check_lock, run, solve
 
 
 def layout(page):
-    for width in (320, 375):
-        page.set_viewport_size({"width": width, "height": 760})
+    for width, height in ((320, 760), (375, 760), (768, 1024), (820, 1180), (1024, 768)):
+        page.set_viewport_size({"width": width, "height": height})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         problems = page.locator("button:visible, input:visible, select:visible, .spot span:visible").evaluate_all("""
           elements => elements.filter(el => {
@@ -17,7 +17,17 @@ def layout(page):
               (!el.matches("span") && (b.width < 44 || b.height < 44));
           }).map(el => el.outerHTML)
         """)
-        assert not problems, (width, problems)
+        assert not problems, ((width, height), problems)
+        overlaps = page.locator("button:visible, input:visible, select:visible").evaluate_all("""
+          elements => elements.flatMap((first, index) => elements.slice(index + 1)
+            .filter(second => {
+              const a = first.getBoundingClientRect();
+              const b = second.getBoundingClientRect();
+              return a.left < b.right && a.right > b.left &&
+                a.top < b.bottom && a.bottom > b.top;
+            }).map(second => [first.outerHTML, second.outerHTML]))
+        """)
+        assert not overlaps, ((width, height), overlaps)
 
 
 def tab_to(page, target):
