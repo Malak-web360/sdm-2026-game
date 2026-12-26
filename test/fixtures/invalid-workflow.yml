@@ -1,0 +1,7 @@
+name: invalid fixture
+on: pull_request
+jobs:
+  invalid:
+    runs-on: not-a-real-runner
+    steps:
+      - run: echo ok

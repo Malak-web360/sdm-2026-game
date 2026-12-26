@@ -20,6 +20,18 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - name: Install pinned actionlint
+        run: |
+          curl --fail --location --silent --show-error https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz | tar -xz actionlint
+          sudo install actionlint /usr/local/bin/actionlint
+      - name: Validate workflow YAML
+        run: actionlint
+      - name: Verify the workflow linter rejects an invalid fixture
+        run: |
+          if actionlint test/fixtures/invalid-workflow.yml; then
+            echo 'Invalid workflow fixture unexpectedly passed actionlint.' >&2
+            exit 1
+          fi
       - run: npm run check
 
   security:
